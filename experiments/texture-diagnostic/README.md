@@ -37,3 +37,29 @@ At σ = 10, each row evaluates 67,200 pixels. Bad-2 means absolute disparity err
 | stripes | 6 | 3 | 0.004% | 3 | 100.0% |
 
 On clean stripes the exact-tie rule rejects everything. At σ = 10 noise creates apparent winners: 23,597 of 35,221 retained estimates are wrong by more than two pixels. Margin 3 reduces the number of wrong outputs but the remaining estimates are still unreliable. Margin 6 keeps just three pixels on stripes; that rate cannot support a general claim. On the blank-center plane margin 3 reduces errors at the expense of coverage. A larger gap alone does not establish correctness. These synthetic results do not validate a threshold for real cameras or navigation.
+
+## Learned confidence ranking
+
+Run `OPENBLAS_NUM_THREADS=1 python confidence.py > confidence.csv` in this folder (NumPy).
+A 5–8–1 tanh MLP learns binary correctness (absolute error ≤2 px) with logistic loss.
+Inputs: log margins in both directions, left/right disagreement, and intensity
+differences at offsets 1 and 4 (the known stripe period). Neither true nor
+predicted shift is an input. Scores are rankings, not calibrated probabilities.
+
+Train: 72 planes, shifts 1–12, noise σ 3 and 10, three scene types.
+Test: 36 new seeds, same shifts and templates, σ 10. This tests new noise
+realizations, not unseen texture families. For each image, both methods keep
+the same fraction (rounded down) of positive left/right-consistent matches
+with positive margin. Ties use a shared seeded shuffle.
+
+| Fraction retained | Matches | Gap errors >2 px | MLP errors >2 px |
+|---|---:|---:|---:|
+| 25% | 91,628 | 12,867 | 12,815 |
+| 50% | 183,270 | 25,634 | 25,715 |
+| 100% | 366,556 | 67,162 | 67,162 |
+
+No consistent improvement. At both reduced budgets all remaining errors
+come from stripes. Even knowing the period does not identify the correct
+repeat. Per-image quotas force predictions on ambiguous images; evaluate
+whole-image abstention separately. Pixels share windows and are not independent.
+See [per-scene counts](confidence.csv). No real-camera validation.
