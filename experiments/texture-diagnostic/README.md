@@ -15,3 +15,25 @@ Run `python benchmark.py` in this folder with NumPy and Matplotlib installed. Co
 Run `python uniqueness.py` here to regenerate the figure and [paired results](uniqueness.csv). Using the same seed, scene order, matcher and interior region, the second filter also requires the second-lowest left matching cost to exceed the lowest. Ground truth is used only for scoring. All three LR-only coverage and error values reproduce the baseline at its reported precision.
 
 On the blank-center scene 54 additional estimates are rejected; retained MAE falls from 0.0317 to 0 px. Random texture loses no pixels. On stripes every candidate pixel is rejected: coverage is zero and retained MAE is undefined, not zero. This rule flags exact ties only. Near ties in noisy real imagery and unique but wrong matches remain untested.
+
+## Can noise break a tie without resolving ambiguity?
+
+Run `python noise.py > noise.csv` with NumPy (reference: 2.3.5). [Code](noise.py) · [All 36 conditions](noise.csv)
+
+Five paired seeds (47–51), three synthetic textures, independent Gaussian noise per view (σ = 0, 3, 10 grayscale levels, rounded and clipped to 0–255). Random planes use default integer draws, so these are not pixel-identical to the earlier uint8 draws. Same 6 px disparity, ROI, SAD matcher and LR rule as above. Keep only left cost gaps strictly above the specified margin in mean absolute intensity units. Pool counts across seeds; overlapping windows are not independent samples.
+
+At σ = 10, each row evaluates 67,200 pixels. Bad-2 means absolute disparity error >2 px among retained pixels.
+
+| Texture | Margin | Retained | Coverage | Bad-2 count | Bad-2 rate |
+|---|---:|---:|---:|---:|---:|
+| random | 0 | 67200 | 100.0% | 0 | 0.0% |
+| random | 3 | 67200 | 100.0% | 0 | 0.0% |
+| random | 6 | 67200 | 100.0% | 0 | 0.0% |
+| blank-center | 0 | 53393 | 79.454% | 6187 | 11.588% |
+| blank-center | 3 | 42300 | 62.946% | 45 | 0.106% |
+| blank-center | 6 | 41880 | 62.321% | 0 | 0.0% |
+| stripes | 0 | 35221 | 52.412% | 23597 | 66.997% |
+| stripes | 3 | 1630 | 2.426% | 1169 | 71.718% |
+| stripes | 6 | 3 | 0.004% | 3 | 100.0% |
+
+On clean stripes the exact-tie rule rejects everything. At σ = 10 noise creates apparent winners: 23,597 of 35,221 retained estimates are wrong by more than two pixels. Margin 3 reduces the number of wrong outputs but the remaining estimates are still unreliable. Margin 6 keeps just three pixels on stripes; that rate cannot support a general claim. On the blank-center plane margin 3 reduces errors at the expense of coverage. A larger gap alone does not establish correctness. These synthetic results do not validate a threshold for real cameras or navigation.
