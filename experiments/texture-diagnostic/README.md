@@ -63,3 +63,44 @@ come from stripes. Even knowing the period does not identify the correct
 repeat. Per-image quotas force predictions on ambiguous images; evaluate
 whole-image abstention separately. Pixels share windows and are not independent.
 See [per-scene counts](confidence.csv). No real-camera validation.
+
+## Selective prediction under noise shift
+
+Run `OPENBLAS_NUM_THREADS=1 python selective.py > selective.csv`.
+Reuse the previous training split. On 36 separate validation planes (seed
+base 2000, σ=10), maximize retained pixels subject to pooled Bad-2 ≤1%,
+including all ties. Freeze each cutoff (log1p gap or MLP logit, not a
+probability). Test 36 planes per noise level (bases 3000/4000).
+Coverage counts retained pixels over the full evaluation region; error is
+the fraction of retained disparities off by more than 2 px. "All" still
+uses the original consistency and uniqueness checks.
+
+| σ | Method | ROI coverage | Error |
+|---|---|---:|---:|
+| 10 | All | 75.849% | 18.520% |
+| 10 | Gap | 55.158% | 1.045% |
+| 10 | MLP | 55.206% | 1.073% |
+| 30 | All | 75.768% | 18.823% |
+| 30 | Gap | 64.005% | 10.604% |
+| 30 | MLP | 66.146% | 12.257% |
+
+Neither cutoff met the validation target on test. Gap had lower error
+at slightly lower coverage. At σ=10 the MLP retained just 2.194% of the
+stripe region, yet 68.626% of those outputs were wrong.
+
+### Exploratory frame rejection
+
+After inspecting this failure, reject a whole frame if MLP coverage is
+below 50% of its evaluation region. Compare against the same MLP on fresh
+seeds (bases 5000/6000), without retuning.
+
+| σ | Error before → after | ROI coverage before → after | Frames rejected |
+|---|---|---|---|
+| 10 | 1.092% → 0.176% | 55.207% → 54.467% | 12/36 |
+| 30 | 12.244% → 2.830% | 66.025% → 56.403% | 12/36 |
+
+All rejected frames were stripes. Their error is undefined, not zero.
+Most remaining high-noise errors came from blank-center planes.
+These are repeated synthetic templates with new noise, not evidence of
+safe navigation. Missing depth must remain unknown, not free space.
+[Full counts](selective.csv) · [Experiment](selective.py)
