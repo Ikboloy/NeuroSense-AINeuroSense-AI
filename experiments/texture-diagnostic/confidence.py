@@ -18,15 +18,21 @@ def samples(scene, seed, shift, sigma):
     b = np.roll(a, -shift, axis=1)
     a, b = [np.clip(np.rint(im + rng.normal(0, sigma, x.shape)), 0, 255)
             for im in (a, b)]
-    left, gap = match(a, b, 1)
-    right, rgap = match(b, a, -1)
+    features, left, mask = candidates(a, b, 12, 26)
+    return features, (abs(left[mask] - shift) <= 2).astype(float)
+
+
+def candidates(a, b, limit, border):
+    x = np.indices(a.shape)[1]
+    left, gap = match(a, b, 1, limit)
+    right, rgap = match(b, a, -1, limit)
     index = np.maximum(x - left, 0)
     diff = abs(left - np.take_along_axis(right, index, axis=1))
-    mask = (x >= 26) & (x < w-26) & (left > 0) & (diff <= 1) & (gap > 0)
+    mask = (x >= border) & (x < a.shape[1]-border) & (left > 0) & (diff <= 1) & (gap > 0)
     features = np.column_stack([v[mask] for v in (
         np.log1p(gap), np.log1p(np.take_along_axis(rgap, index, axis=1)),
         diff, abs(a - np.roll(a, 4, axis=1)), abs(a - np.roll(a, 1, axis=1)))])
-    return features, (abs(left[mask] - shift) <= 2).astype(float)
+    return features, left, mask
 
 
 def train(data):

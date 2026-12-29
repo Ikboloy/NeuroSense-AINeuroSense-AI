@@ -5,9 +5,9 @@ import numpy as np
 
 h, w, d = 96, 192, 6
 # Mean SAD in 5x5 windows; search integer disparities 0..12.
-def match(a, b, direction):
+def match(a, b, direction, max_shift=12):
     costs = []
-    for k in range(13):
+    for k in range(max_shift + 1):
         v = np.abs(a.astype(float) - np.roll(b, direction*k, axis=1))
         z = np.pad(v, 2, mode="edge")
         costs.append(np.lib.stride_tricks.sliding_window_view(z, (5,5)).mean(axis=(-1,-2)))
@@ -60,3 +60,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

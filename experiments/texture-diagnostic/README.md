@@ -104,3 +104,32 @@ Most remaining high-noise errors came from blank-center planes.
 These are repeated synthetic templates with new noise, not evidence of
 safe navigation. Missing depth must remain unknown, not free space.
 [Full counts](selective.csv) · [Experiment](selective.py)
+
+## Real stereo transfer: two photographs
+
+Frozen synthetic MLP and cutoff from selective.csv, no tuning on photos.
+The original 50% frame rule **abstains on both pairs**. Below are
+diagnostics before frame rejection, not usable navigation outputs.
+
+| Pair | Base → MLP coverage | Base → MLP Bad-2 |
+|---|---:|---:|
+| Chess | 64.765% → 15.884% | 17.108% → 11.426% |
+| Winter gear | 63.279% → 24.909% | 21.402% → 7.680% |
+
+![Chess confidence](confidence-1.svg)
+![Winter gear confidence](confidence-2.svg)
+
+Dark = no candidate or outside ROI; red/orange = rejected; teal through
+light green = retained. Logit boundaries: −2, validation cutoff, 2, 4.
+Scores are not probabilities. Unknown regions are not free space.
+
+Run `OPENBLAS_NUM_THREADS=1 python real.py INPUT_DIR > real.csv` with NumPy
+and Pillow. Supply rectified 1920×1080 im0(i).png, im1(i).png and left
+disp0(i).pfm (i=1 chess, 2 gear; literal parentheses). Inputs not bundled.
+Quarter-size grayscale BOX resize; SAD search 0–72 instead of 0–12;
+exclude 74 columns on either side. Read little-endian bottom-up PFM
+as pixel shifts, sample at (4x+2,4y+2) and divide by four.
+Coverage uses all ROI pixels; Bad-2 uses finite positive labeled outputs
+with absolute disparity error >2 working pixels (>8 native pixels).
+[Counts](real.csv) include NA for no outputs. Lower conditional error
+comes with substantial coverage loss; two pairs cannot establish generalization.
