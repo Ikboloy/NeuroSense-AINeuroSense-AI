@@ -22,10 +22,10 @@ def samples(scene, seed, shift, sigma):
     return features, (abs(left[mask] - shift) <= 2).astype(float)
 
 
-def candidates(a, b, limit, border):
+def candidates(a, b, limit, border, matcher=match):
     x = np.indices(a.shape)[1]
-    left, gap = match(a, b, 1, limit)
-    right, rgap = match(b, a, -1, limit)
+    left, gap = matcher(a, b, 1, limit)
+    right, rgap = matcher(b, a, -1, limit)
     index = np.maximum(x - left, 0)
     diff = abs(left - np.take_along_axis(right, index, axis=1))
     mask = (x >= border) & (x < a.shape[1]-border) & (left > 0) & (diff <= 1) & (gap > 0)

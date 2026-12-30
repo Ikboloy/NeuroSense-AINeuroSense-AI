@@ -156,3 +156,34 @@ retained pixels at quarter resolution. Both frames still fail the unchanged
 50% coverage rule. This pilot combines real supervision and local support;
 it does not isolate either effect or validate navigation on new scenes.
 [Code](adapt.py) · [Counts and frame decisions](adapt.csv)
+
+## Two-scale SAD: fusion vs confidence support
+
+Run `OPENBLAS_NUM_THREADS=1 python multiscale.py INPUT_DIR > multiscale.csv`.
+Add Motorcycle-perfect(1).zip and Motorcycle-imperfect(1).zip with
+Motorcycle-{variant}/im0.png, im1.png and disp0.pfm inside each.
+Trim bottom/right to multiples of eight, then use the real-pair protocol.
+Single-scale reproduces both adapted rows above. Fusion mixes 35% fine
+5×5 SAD with 65% coarse 7×7 SAD after 2×2 pooling at each shift.
+Support keeps single-scale predictions, adding log1p absolute disagreement
+with fusion and log1p fused margin to the confidence head. This third
+approach was added after viewing fusion results and is exploratory.
+
+Retrain each head with the same fixed logit cutoff ln(9). Chess and gear
+use each other for training. Both Motorcycle variants use both training
+pairs and no Motorcycle labels for fitting. They represent one additional
+scene, not two independent samples. Metrics are before frame rejection.
+Each cell shows **ROI coverage / Bad-2 among labeled outputs (%)**.
+
+| Scene | Single | Fusion | Support |
+|---|---:|---:|---:|
+| Chess | 37.091 / 2.496 | 25.496 / 7.538 | 37.519 / 2.675 |
+| Winter gear | 36.206 / 3.567 | 26.413 / 5.798 | 37.163 / 3.588 |
+| Motorcycle perfect | 46.075 / 2.118 | 37.854 / 3.49 | 46.222 / 2.047 |
+| Motorcycle imperfect | 41.939 / 2.536 | 36.083 / 3.844 | 42.053 / 2.423 |
+
+Fusion reduced coverage and increased error throughout. Support improved
+both metrics slightly on Motorcycle but raised error on chess and gear.
+No run passed 50% coverage. Keep single-scale as reference; new scenes
+are needed to evaluate support independently.
+[Full results](multiscale.csv) · [Script](multiscale.py)
