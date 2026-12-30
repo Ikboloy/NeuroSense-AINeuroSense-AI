@@ -67,7 +67,7 @@ def fit(x, y):
     return lambda v: METHODS[np.argmax(hidden(v)@weights+y.mean(0))]
 
 
-def main(root):
+def prepare(root):
     frozen = train([samples(scene, 100*i+j, d, s) for i, scene in enumerate(SCENES)
                     for j, (d, s) in enumerate(product(range(1, 13), (3, 10)))])
     data = []
@@ -90,6 +90,11 @@ def main(root):
             x.append(inputs(a,b))
             y.append([utility(*r) for r in results])
     choose = fit(np.array(x), np.array(y))
+    return frozen, head, temp, choose, test
+
+
+def main(root):
+    _, _, _, choose, test = prepare(root)
     writer = csv.writer(sys.stdout, lineterminator='\n')
     writer.writerow('scene condition policy method coverage_pct bad_pct utility'.split())
     def report(scene, condition, a, b, results):

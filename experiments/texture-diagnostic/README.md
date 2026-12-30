@@ -365,3 +365,30 @@ otherwise, including every stripe pair. It never chose raw. It did not
 beat constant local on utility or the rule on real error. Keep the
 existing rule as reference pending evaluation on unrelated real scenes.
 [Code](utility_selector.py) · [Per-frame results](utility_selector.csv)
+
+## External stereo validation · [Offline dashboard](NeuroSense.html)
+
+Download the HTML and open locally. Select a scene or all three and vary
+the reporting threshold. This does not retrain the model. CSV export
+includes all three methods for the selected scenes.
+
+Run `OPENBLAS_NUM_THREADS=1 python external.py INPUT_DIR PNG_DIR > external.csv`.
+Use the existing training inputs and [OpenCV Extra stereo fixtures](https://github.com/opencv/opencv_extra/tree/4.x/testdata/cv/stereomatching/datasets).
+Save im2.png, im6.png and disp2.png for cones, teddy and venus under
+PNG_DIR with the scene prefix, e.g. cones_im2.png. Follow datasets.xml:
+divide disparity by 4, 4 and 8 respectively, exclude zeros. No resizing;
+Bad-2 uses supplied image pixels. Do not pool with quarter-scale results.
+
+No external scene used in fitting. The rule selected raw and the learned
+router local on all three. Equal-weight means across scenes:
+
+| Method | Coverage | Bad-2 | ≥50% coverage and ≤5% Bad-2 |
+|---|---:|---:|---:|
+| Raw / rule | 70.33% | 3.64% | 3/3 |
+| Histogram | 79.41% | 3.48% | 2/3 |
+| Local / learned | 84.55% | 5.62% | 1/3 |
+
+Higher coverage came with higher learned-router error on every scene.
+Histogram had lowest mean error but missed the target on Teddy. Keep
+the rule as reference. Three scenes are insufficient for deployment claims.
+[All measurements](external.csv) · [Evaluation](external.py)
