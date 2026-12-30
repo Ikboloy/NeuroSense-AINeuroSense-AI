@@ -1,5 +1,7 @@
 # NeuroSense AI — research software preparation
 
+**[Try NeuroSense Stereo Lab on Hugging Face](https://huggingface.co/spaces/Ikbola/NeuroSense-Stereo-Lab)** · Explore a synthetic example or load a rectified stereo pair locally in your browser. Adjust the confidence threshold to see how coverage changes. [Methods and evaluation](experiments/texture-diagnostic/README.md)
+
 **Status: early research software, not yet JOSS-ready.**
 
 NeuroSense AI explores classical stereo matching, left–right consistency, confidence-aware depth estimation and offline 3D candidate analysis for assistive perception research. It is **not** a deployed navigation or haptic system; no pedestrian safety evaluation has been conducted.
