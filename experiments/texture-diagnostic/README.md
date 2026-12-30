@@ -242,3 +242,36 @@ three cases. The exposure mismatch gave over 70% observed error despite
 the 5% proxy. The 50% frame gate rejects all four altered pairs. Retain
 the existing reference; test photometric normalization before matching.
 [Script](calibration.py) · [Full counts and Brier scores](calibration.csv)
+
+## Photometric normalization before stereo matching
+
+Run `OPENBLAS_NUM_THREADS=1 python photometric.py INPUT_DIR > photometric.csv`
+with calibration.csv and the inputs above. Reuse the single-scale head
+trained on unmodified chess and winter gear, the saved temperature and
+Risk5 selection rule. No fitting on Motorcycle. Raw reruns check retained
+and erroneous counts against the scaled calibration baseline.
+
+- Histogram maps right image gray levels to left image quantiles using
+  mid-bin cumulative probabilities and linear interpolation.
+- Local independently centers both views in 21×21 windows and divides
+  by sqrt(variance + 25), then rescales to 128 + 32z and clips to [0,255].
+
+Each cell shows **ROI coverage / labeled Bad-2 (%)** before frame rejection.
+The same Motorcycle scene is reused across geometry and lighting variants.
+
+| Geometry | Right | Raw | Histogram | Local |
+|---|---|---:|---:|---:|
+| perfect | im1E | 1.729 / 70.867 | 64.324 / 4.014 | 73.922 / 4.636 |
+| imperfect | im1E | 1.743 / 70.309 | 60.989 / 4.618 | 71.471 / 5.067 |
+| perfect | im1L | 4.355 / 12.457 | 5.191 / 12.839 | 26.939 / 4.253 |
+| imperfect | im1L | 4.135 / 13.289 | 4.849 / 13.105 | 25.953 / 4.463 |
+| perfect | im1 | 55.471 / 4.272 | 67.584 / 4.404 | 80.326 / 5.083 |
+| imperfect | im1 | 50.837 / 4.705 | 61.593 / 5.276 | 74.766 / 5.675 |
+
+Histogram brought both exposure variants above 60% coverage with less
+than 5% Bad-2. Local raised coverage most, but exceeded 5% on three
+variants. Only local substantially reduced errors under changed lighting;
+both such frames still fail the 50% gate. On standard pairs both methods
+increased conditional error. The proxy is not a guarantee. Keep these
+as experimental options pending evaluation on unrelated scenes.
+[Script](photometric.py) · [Counts, ECE and Brier](photometric.csv)
