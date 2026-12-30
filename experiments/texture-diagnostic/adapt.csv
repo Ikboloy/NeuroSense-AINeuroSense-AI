@@ -1,0 +1,7 @@
+train_pair,test_pair,method,kept,coverage_pct,labeled,bad2,bad_pct,passes_half
+-,2,frozen,22328,24.909,21054,1617,7.68,False
+1,2,matched,22328,24.909,21644,311,1.437,False
+1,2,adapted,32455,36.206,31059,1108,3.567,False
+-,1,frozen,14238,15.884,13286,1518,11.426,False
+2,1,matched,14238,15.884,13898,36,0.259,False
+2,1,adapted,33248,37.091,31930,797,2.496,False

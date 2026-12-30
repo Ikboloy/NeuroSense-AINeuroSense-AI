@@ -9,7 +9,7 @@ from PIL import Image
 from confidence import SCENES, candidates, samples, train
 
 
-def evaluate(root, i, score, cutoff):
+def load_pair(root, i):
     size = (480, 270)
     def read(side):
         with Image.open(root / f'im{side}({i}).png') as im:
@@ -17,11 +17,6 @@ def evaluate(root, i, score, cutoff):
             return np.asarray(im.convert('L').resize(size, Image.Resampling.BOX), float)
 
     x, left, mask = candidates(read(0), read(1), 72, 74)
-    logits = score(x)
-    keep = mask.copy()
-    keep[mask] = logits >= cutoff
-    roi = 270 * (480 - 148)
-    decision = keep.sum() >= roi / 2
     with (root / f'disp0({i}).pfm').open('rb') as f:
         assert f.readline().strip() == b'Pf'
         assert f.readline().split() == [b'1920', b'1080']
@@ -30,6 +25,16 @@ def evaluate(root, i, score, cutoff):
     gt = raw[2::4, 2::4] / 4
     valid = np.isfinite(gt) & (gt > 0)
     assert gt[valid].max() <= 72
+    return x, left, mask, gt, valid
+
+
+def evaluate(root, i, score, cutoff):
+    x, left, mask, gt, valid = load_pair(root, i)
+    logits = score(x)
+    keep = mask.copy()
+    keep[mask] = logits >= cutoff
+    roi = 270 * (480 - 148)
+    decision = keep.sum() >= roi / 2
     for name, selected in [('base', mask), ('mlp', keep), ('gate', keep & decision)]:
         err = abs(left[selected & valid] - gt[selected & valid])
         bad = int((err > 2).sum())

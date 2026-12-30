@@ -133,3 +133,26 @@ Coverage uses all ROI pixels; Bad-2 uses finite positive labeled outputs
 with absolute disparity error >2 working pixels (>8 native pixels).
 [Counts](real.csv) include NA for no outputs. Lower conditional error
 comes with substantial coverage loss; two pairs cannot establish generalization.
+
+## Cross-scene confidence adaptation
+
+Run `OPENBLAS_NUM_THREADS=1 python adapt.py INPUT_DIR > adapt.csv` with the
+same files as above. Train a new 9–8–1 head on valid candidates from one
+real pair, evaluate on the other, then swap. Inputs: the five original
+features, frozen synthetic logit, and fraction of neighboring raw disparities
+within one pixel of the center in 3×3, 7×7 and 13×13 windows (including
+center; padding counts as disagreement). Target labels are used only for
+metrics. Both scenes were inspected in previous experiments.
+
+| Test scene | Frozen coverage → adapted | Frozen Bad-2 → adapted | Adapted Bad-2 at frozen coverage |
+|---|---:|---:|---:|
+| Chess | 15.884% → 37.091% | 11.426% → 2.496% | 0.259% |
+| Winter gear | 24.909% → 36.206% | 7.680% → 3.567% | 1.437% |
+
+Adapted uses a fixed logit cutoff of ln(9), not a calibrated probability.
+Matched selects the same number of predictions as the frozen filter;
+the subset with reference labels differs. Bad-2 is conditional on labeled
+retained pixels at quarter resolution. Both frames still fail the unchanged
+50% coverage rule. This pilot combines real supervision and local support;
+it does not isolate either effect or validate navigation on new scenes.
+[Code](adapt.py) · [Counts and frame decisions](adapt.csv)

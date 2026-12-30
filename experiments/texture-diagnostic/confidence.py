@@ -40,7 +40,7 @@ def train(data):
     x, y = map(np.concatenate, zip(*data))
     mean, scale = x.mean(0), x.std(0)
     x = (x - mean) / scale
-    weights = rng.normal(0, .3, (5, 8))
+    weights = rng.normal(0, .3, (x.shape[1], 8))
     bias = np.zeros(8)
     out = rng.normal(0, .3, 8)
     offset = 0.
