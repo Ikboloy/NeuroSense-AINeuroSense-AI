@@ -63,13 +63,11 @@ def load(root, name):
         return read(lambda file: archive.open(f'Motorcycle-{name}/{file}'))
 
 
-def main(root):
+def predictions(root, methods):
     frozen = train([samples(scene, 100*i+j, d, sigma)
                     for i, scene in enumerate(SCENES)
                     for j, (d, sigma) in enumerate(product(range(1, 13), (3, 10)))])
-    writer = csv.writer(sys.stdout, lineterminator='\n')
-    writer.writerow('test method roi kept coverage_pct labeled bad2 bad_pct passes_half'.split())
-    for method in ("single", "fusion", "support"):
+    for method in methods:
         data = {}
         for name in (1, 2, 'perfect', 'imperfect'):
             a, b, gt = load(root, name)
@@ -86,12 +84,19 @@ def main(root):
             model = train([(x[v], (~err[v]).astype(float))
                            for x, v, err, _ in (data[s] for s in sources)])
             z, labels, bad, roi = data[target]
-            keep = model(z) >= np.log(9)
-            n = int(keep.sum())
-            k = int((keep & labels).sum())
-            errors = int((keep & labels & bad).sum())
-            writer.writerow([target, method, roi, n, round(100*n/roi, 3),
-                             k, errors, round(100*errors/k, 3) if k else 'NA', n*2 >= roi])
+            yield target, method, roi, model(z), labels, bad
+
+
+def main(root):
+    writer = csv.writer(sys.stdout, lineterminator='\n')
+    writer.writerow('test method roi kept coverage_pct labeled bad2 bad_pct passes_half'.split())
+    for target, method, roi, scores, labels, bad in predictions(root, ("single", "fusion", "support")):
+        keep = scores >= np.log(9)
+        n = int(keep.sum())
+        k = int((keep & labels).sum())
+        errors = int((keep & labels & bad).sum())
+        writer.writerow([target, method, roi, n, round(100*n/roi, 3),
+                     k, errors, round(100*errors/k, 3) if k else 'NA', n*2 >= roi])
 
 
 if __name__ == '__main__':

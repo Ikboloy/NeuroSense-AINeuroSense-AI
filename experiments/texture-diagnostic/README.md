@@ -187,3 +187,26 @@ both metrics slightly on Motorcycle but raised error on chess and gear.
 No run passed 50% coverage. Keep single-scale as reference; new scenes
 are needed to evaluate support independently.
 [Full results](multiscale.csv) · [Script](multiscale.py)
+
+## Adaptive confidence cutoffs
+
+Run `OPENBLAS_NUM_THREADS=1 python adaptive.py INPUT_DIR > adaptive.csv`
+with the same files and single-scale folds as above. Fixed reproduces all
+four previous single-scale rows. Half uses the cutoff reaching 50% of
+the ROI (all candidates if insufficient). Risk5 sorts scores descending,
+keeping the largest prefix with mean sigmoid(−logit) ≤5%. Ties stay
+together. Neither rule sees test labels. This proxy is not calibrated.
+
+| Scene | Fixed coverage / Bad-2 (%) | Half coverage / Bad-2 (%) | Risk5 coverage / Bad-2 (%) |
+|---|---:|---:|---:|
+| Chess | 37.091 / 2.496 | 50.0 / 6.128 | 43.995 / 4.233 |
+| Winter gear | 36.206 / 3.567 | 50.0 / 8.616 | 43.946 / 6.222 |
+| Motorcycle perfect | 46.075 / 2.118 | 50.0 / 2.806 | 54.792 / 4.073 |
+| Motorcycle imperfect | 41.939 / 2.536 | 50.0 / 4.436 | 50.093 / 4.469 |
+
+Both alternatives increased conditional error in every case. Risk5 passed
+the coverage gate only on the two variants of one Motorcycle scene. Its
+observed Bad-2 exceeded 5% on winter gear. Forcing 50% is diagnostic only.
+Retain fixed as the reference. These are previously inspected scenes;
+validate calibration on separate scenes before relying on a risk target.
+[Script](adaptive.py) · [Cutoffs and counts](adaptive.csv)
