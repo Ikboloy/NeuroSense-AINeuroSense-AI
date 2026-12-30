@@ -333,3 +333,35 @@ local baseline. Higher coverage did not improve frame acceptance or error.
 Keep the rule as reference. Next test training on post-filter outcomes
 from more scenes rather than sparse winner labels.
 [Code](neural_selector.py) · [Decisions](neural_selector.csv)
+
+## Learning from all three post-filter outcomes
+
+Run `OPENBLAS_NUM_THREADS=1 python utility_selector.py INPUT_DIR > utility_selector.csv`.
+Generate 96 training pairs (four textures × four lighting conditions ×
+six seeds) and hold out 24 period-eight stripe pairs for the router.
+These 80×160 planes use shifts 1–12, a 26-column border and known labels.
+Reuse the chess/gear confidence head and saved temperature. The underlying
+synthetic confidence model has seen other stripe patterns.
+
+Instead of winner labels, each pair supplies all three Risk5 outcomes
+(288 targets). Fit three ridge outputs over 24 seeded tanh features.
+Utility = coverage × (1 − 10 × conditional Bad-2), both as fractions;
+no output scores zero. This illustrative penalty is not a safety bound.
+Report equal-weight frame means **before** the 50% gate. Real outcomes
+replay photometric.csv on six previously inspected variants of one
+Motorcycle scene, not six new independent scenes.
+
+| Test | Policy | Coverage % | Bad-2 % | Utility | Passed |
+|---|---|---:|---:|---:|---:|
+| Stripes | Rule | 80.77 | 1.61 | 0.685 | 23/24 |
+| Stripes | Learned | 82.97 | 1.61 | 0.707 | 24/24 |
+| Stripes | Local | 82.97 | 1.61 | 0.707 | 24/24 |
+| Motorcycle | Rule | 47.42 | 4.39 | 0.266 | 4/6 |
+| Motorcycle | Learned | 55.55 | 4.68 | 0.288 | 4/6 |
+| Motorcycle | Local | 58.90 | 4.86 | 0.294 | 4/6 |
+
+Learned routing chose histogram for both exposure variants and local
+otherwise, including every stripe pair. It never chose raw. It did not
+beat constant local on utility or the rule on real error. Keep the
+existing rule as reference pending evaluation on unrelated real scenes.
+[Code](utility_selector.py) · [Per-frame results](utility_selector.csv)
