@@ -304,3 +304,32 @@ Chess selects local throughout, suggesting scene structure can mimic
 lighting shifts. These probes do not measure depth error. No independent
 validation or deployment change.
 [Selector](selector.py) · [Decisions](selector.csv)
+
+## Learned preprocessing selector: single-choice failure
+
+Run `python neural_selector.py INPUT_DIR > neural_selector.csv` using
+the prior selector and photometric CSVs. Train a 6–8–3 tanh classifier
+on 36 right-image variations per chess/gear pair (offset, gain, gradient).
+Features: histogram correction magnitude, tile residual, differences in
+mean and standard deviation, and right-image dark and bright fractions.
+For each variant choose the lowest sparse Bad-2 among the three methods
+(768 fixed valid reference points per scene, 5×5 SAD before filtering,
+ties favor raw then histogram). These proxy labels differ from the final
+coverage and error objective. Only two underlying training scenes.
+
+Labels: raw 3, histogram 6, local 63. After seeing the imbalance we also
+tried inverse-frequency weighting. Neither classifier used Motorcycle
+labels to fit. Replay cached photometric results after routing on the
+same six previously inspected variants of one Motorcycle scene.
+
+| Policy | Passed | Mean coverage / Bad-2 (%) | Passing frames only (%) |
+|---|---:|---:|---:|
+| Rule | 4/6 | 47.42 / 4.39 | 57.91 / 4.40 |
+| MLP | 4/6 | 58.90 / 4.86 | 75.12 / 5.12 |
+| Weighted MLP | 4/6 | 58.90 / 4.86 | 75.12 / 5.12 |
+
+Both networks always selected local normalization, matching the constant
+local baseline. Higher coverage did not improve frame acceptance or error.
+Keep the rule as reference. Next test training on post-filter outcomes
+from more scenes rather than sparse winner labels.
+[Code](neural_selector.py) · [Decisions](neural_selector.csv)
