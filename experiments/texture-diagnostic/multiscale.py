@@ -40,7 +40,7 @@ def matcher(fuse):
     return match
 
 
-def load(root, name):
+def load(root, name, variant=""):
     def read(open_file):
         with open_file('disp0.pfm') as f:
             assert f.readline().strip() == b'Pf'
@@ -50,7 +50,7 @@ def load(root, name):
         # Trim bottom/right so each half-scale cell covers exactly 8x8 native pixels.
         W, H = w//8*8, h//8*8
         images = []
-        for side in (0, 1):
+        for side in (0, "1" + variant):
             with open_file(f'im{side}.png') as f, Image.open(f) as im:
                 assert im.size == (w, h)
                 gray = im.convert('L').crop((0, 0, W, H))
@@ -63,14 +63,14 @@ def load(root, name):
         return read(lambda file: archive.open(f'Motorcycle-{name}/{file}'))
 
 
-def predictions(root, methods):
+def predictions(root, methods, variant=""):
     frozen = train([samples(scene, 100*i+j, d, sigma)
                     for i, scene in enumerate(SCENES)
                     for j, (d, sigma) in enumerate(product(range(1, 13), (3, 10)))])
     for method in methods:
         data = {}
         for name in (1, 2, 'perfect', 'imperfect'):
-            a, b, gt = load(root, name)
+            a, b, gt = load(root, name, variant if isinstance(name, str) else "")
             x, left, mask = candidates(a, b, 72, BORDER, matcher(method == "fusion"))
             valid = np.isfinite(gt) & (gt > 0)
             z, labels, bad = describe((x, left, mask, gt, valid), frozen)

@@ -210,3 +210,35 @@ observed Bad-2 exceeded 5% on winter gear. Forcing 50% is diagnostic only.
 Retain fixed as the reference. These are previously inspected scenes;
 validate calibration on separate scenes before relying on a risk target.
 [Script](adaptive.py) · [Cutoffs and counts](adaptive.csv)
+
+## Temperature calibration under lighting shift
+
+Run `OPENBLAS_NUM_THREADS=1 python calibration.py INPUT_DIR > calibration.csv`.
+Use the same archives, now also reading im1E.png and im1L.png.
+Fit one positive temperature by minimizing binary log loss on pooled
+out-of-fold labeled predictions (train on chess, score gear and vice versa).
+Apply it unchanged to the head trained on both scenes. No Motorcycle
+labels enter fitting. The six tests are variants of one previously seen
+scene, not six independent scenes.
+
+ECE (10 equal-width bins) compares confidence to the fraction correct
+within two working pixels on all labeled candidates. Brier measures mean
+squared probability error. Lower is better for both. Scaling preserves
+ranking, but can change which candidates the 5% estimated-risk rule keeps.
+Coverage uses the whole ROI; Bad-2 uses retained labeled candidates.
+All columns below are percentages, raw → scaled.
+
+| Geometry | Right image | ECE | Coverage | Bad-2 |
+|---|---|---:|---:|---:|
+| perfect | im1 | 2.699 → 2.484 | 54.792 → 55.471 | 4.073 → 4.272 |
+| imperfect | im1 | 2.115 → 1.902 | 50.093 → 50.837 | 4.469 → 4.705 |
+| perfect | im1E | 24.539 → 24.324 | 1.617 → 1.729 | 71.375 → 70.867 |
+| imperfect | im1E | 24.598 → 24.39 | 1.628 → 1.743 | 70.819 → 70.309 |
+| perfect | im1L | 8.275 → 8.152 | 4.123 → 4.355 | 12.141 → 12.457 |
+| imperfect | im1L | 8.796 → 8.669 | 3.908 → 4.135 | 12.857 → 13.289 |
+
+T = 0.9712787. ECE fell slightly throughout, but Brier improved in only
+three cases. The exposure mismatch gave over 70% observed error despite
+the 5% proxy. The 50% frame gate rejects all four altered pairs. Retain
+the existing reference; test photometric normalization before matching.
+[Script](calibration.py) · [Full counts and Brier scores](calibration.csv)
