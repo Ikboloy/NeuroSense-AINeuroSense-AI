@@ -275,3 +275,32 @@ both such frames still fail the 50% gate. On standard pairs both methods
 increased conditional error. The proxy is not a guarantee. Keep these
 as experimental options pending evaluation on unrelated scenes.
 [Script](photometric.py) · [Counts, ECE and Brier](photometric.csv)
+
+## Image-only preprocessing selector
+
+Run `python selector.py INPUT_DIR > selector.csv`. The rule returns a
+processed pair without reference labels. It compares mean brightness
+across 6×8 tiles after histogram matching, taking the smallest median
+absolute mismatch over horizontal shifts 0:8:72. Above 10 gray levels
+use local normalization. Otherwise use histogram matching if its mean
+absolute intensity change exceeds 8; else use raw. Thresholds were
+chosen after inspecting these images. This is an exploratory rule.
+
+After routing, replay the corresponding saved photometric.csv rows
+(no new model fit). Equal-weight frame means; Bad-2 excludes unlabeled pixels.
+
+| Policy | Frames passing 50% | All coverage / Bad-2 (%) | Passing coverage / Bad-2 (%) |
+|---|---:|---:|---:|
+| Raw | 2/6 | 19.71 / 29.32 | 53.15 / 4.49 |
+| Histogram | 4/6 | 44.09 / 7.38 | 63.62 / 4.58 |
+| Local | 4/6 | 58.90 / 4.86 | 75.12 / 5.12 |
+| Automatic | 4/6 | 47.42 / 4.39 | 57.91 / 4.40 |
+
+Auto reduces mean error at a coverage cost versus local. Raw passes a
+different subset. Both altered-lighting frames remain rejected.
+Run with `--probe` for routing-only checks: winter gear selects raw,
+histogram and local under original, dimmed and gradient conditions.
+Chess selects local throughout, suggesting scene structure can mimic
+lighting shifts. These probes do not measure depth error. No independent
+validation or deployment change.
+[Selector](selector.py) · [Decisions](selector.csv)

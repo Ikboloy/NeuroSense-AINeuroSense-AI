@@ -1,0 +1,7 @@
+geometry,right,selected,change,residual,coverage_pct,bad_pct,passes_half
+perfect,im1,raw,3.065,2.506,55.471,4.272,True
+imperfect,im1,raw,3.235,3.02,50.837,4.705,True
+perfect,im1E,histogram,41.496,3.135,64.324,4.014,True
+imperfect,im1E,histogram,41.5,3.339,60.989,4.618,True
+perfect,im1L,local,9.702,17.364,26.939,4.253,False
+imperfect,im1L,local,9.694,17.093,25.953,4.463,False
