@@ -392,3 +392,14 @@ Higher coverage came with higher learned-router error on every scene.
 Histogram had lowest mean error but missed the target on Teddy. Keep
 the rule as reference. Three scenes are insufficient for deployment claims.
 [All measurements](external.csv) · [Evaluation](external.py)
+
+## Browser inference · [NeuroSense Stereo Lab](space/)
+
+Open space/index.html alongside both JS files. For a static Hugging Face
+Space, copy the four files inside space/ to its root. To regenerate the
+networks: OPENBLAS_NUM_THREADS=1 python export_demo.py INPUT_DIR.
+Uses unmodified images, the synthetic and adapted confidence heads,
+and temperature 0.9712787. The slider is a per-pixel cutoff, not Risk5.
+On the same Pillow grayscale Cones inputs, JS and Python both retained
+73,991 of 113,250 ROI pixels when applying Risk5 offline. Browser resizing
+and grayscale conversion can differ. No metric distance or navigation claims.
