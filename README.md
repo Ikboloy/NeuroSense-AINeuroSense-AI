@@ -6,6 +6,8 @@
 
 [Run the GPU benchmark in Colab](https://colab.research.google.com/github/Ikboloy/NeuroSense-AINeuroSense-AI/blob/main/experiments/texture-diagnostic/precision.ipynb) · [CUDA kernels](experiments/texture-diagnostic/stereo_gpu.cu) · [Evaluation code](experiments/texture-diagnostic/precision.py) · [Test locally](#installation)
 
+[Run the stereo video demo](experiments/texture-diagnostic/VIDEO.md) · CPU inference, JSON Lines output and a synthetic motion test.
+
 ## Engineering results
 
 On four Middlebury stereo pairs, changing the CUDA implementation from FP64 to FP32 nearly doubled throughput without changing which pixels were retained.
