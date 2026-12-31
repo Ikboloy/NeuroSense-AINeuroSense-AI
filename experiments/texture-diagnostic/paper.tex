@@ -119,7 +119,21 @@ The ungated control uses the same four-scene CNN, unlike Section 11.
 Gated edge failures rose from 1312 raw to 1318. Fixed median still had
 fewer pooled failures (16199). Independent replication is needed.
 See \texttt{confidence.py} and \texttt{confidence.csv}.
-\sect{13 \quad Limitations and reproducibility}
+\sect{13 \quad Frozen transfer and an edge guard}
+We evaluated the frozen Section 12 weights on four additional
+\href{https://vision.middlebury.edu/stereo/data/scenes2001/}{Middlebury 2001}
+pairs (Barn 1, Barn 2, Bull and Sawtooth; views 2 and 6, disparity divided by eight).
+The guard raised the gate threshold from 0.5 to 0.8 next to a four-neighbor
+gray jump above 30 or a retained disparity jump above two pixels.
+Reference edges were used only for scoring.
+All methods retained 344749 of 432911 ROI pixels. Raw, gated and guarded
+MAE was 0.2677, 0.2354 and 0.2370 px; Bad-2 counts were 475, 452 and 470.
+On 877 labeled edge pixels the counts were 233, 227 and 232.
+The guard suppressed 6427 corrections. All 18 additional failures net
+versus the ordinary gate came from Bull, including five on edges.
+The ordinary gate remains preferable on this small sample; four pairs
+cannot establish general robustness. See \texttt{edge\_gate.csv}.
+\sect{14 \quad Limitations and reproducibility}
 Three scenes cannot establish population performance. Neighboring windows overlap, and the score calibration may not transfer between cameras. The next test should hold out entire capture environments and measure region-specific failures at matched coverage. The browser demo uses a slider, not the experimental prefix rule.
 
 \href{https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/fea1005b83718de54609b5ecc2f5e40d22ad9ba0/experiments/texture-diagnostic}{Versioned code and measurements}:
