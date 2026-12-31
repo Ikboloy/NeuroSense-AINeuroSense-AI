@@ -3,6 +3,7 @@ python matched.py ALL-2views.zip --cache train05
 python matched.py scenes06.zip --2006 --cache test06
 OPENBLAS_NUM_THREADS=1 python residual.py > residual.csv
 OPENBLAS_NUM_THREADS=1 python residual.py --huber > huber.csv
+OPENBLAS_NUM_THREADS=1 python residual.py --hybrid --audit > hybrid-audit.csv
 Add --audit to either command to append threshold diagnostics.
 """
 import argparse
@@ -29,7 +30,7 @@ def patches(z):
     return np.column_stack((mask*delta, mask, mask*contrast))
 
 
-def fit(huber):
+def fit(huber, hybrid):
     rng = np.random.default_rng(42)
     points = []
     for name in ("Art", "Books", "Dolls", "Laundry", "Moebius", "Reindeer"):
@@ -37,7 +38,7 @@ def fit(huber):
             d, gt = z["disparity"], z["gt"]
             keep = d > 0
             ok = gt[keep] > 0
-            target = np.clip(gt[keep]-d[keep], -1, 1)
+            target = gt[keep]-d[keep]
             points.append(np.column_stack((patches(z)[ok], target[ok])))
     data = np.vstack(points)
     assert len(data) == 281472
@@ -50,9 +51,16 @@ def fit(huber):
         for batch in np.array_split(data, 275):
             x = batch[:, :-1]
             h = np.maximum(x @ w, 0)
-            error = h @ v - batch[:, -1]
-            if huber:
+            shift = h @ v
+            target = batch[:, -1]
+            error = shift - np.clip(target, -1, 1)
+            if huber or hybrid:
                 error = np.clip(error, -.25, .25)
+            if hybrid:
+                # Add 0.2 * sigmoid((|shift - full target| - 2) / 0.15).
+                diff = shift - target
+                p = 1 / (1 + np.exp((2 - np.abs(diff)) / .15))
+                error += (.2 / .15) * p * (1-p) * np.sign(diff)
             error /= len(batch)
             dw = .9*dw + x.T @ ((error[:, None]*v)*(h > 0))
             dv = .9*dv + h.T @ error
@@ -62,11 +70,14 @@ def fit(huber):
 
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--huber", action="store_true", help="Huber delta = 0.25 px")
+loss = parser.add_mutually_exclusive_group()
+loss.add_argument("--hybrid", action="store_true", help="Huber plus smooth Bad-2")
+loss.add_argument("--huber", action="store_true", help="Huber delta = 0.25 px")
 parser.add_argument("--audit", action="store_true")
 args = parser.parse_args()
-w, v = fit(args.huber)
-with open("huber_weights.json" if args.huber else "residual_weights.json", "w") as output:
+w, v = fit(args.huber, args.hybrid)
+prefix = "hybrid" if args.hybrid else "huber" if args.huber else "residual"
+with open(prefix + "_weights.json", "w") as output:
     json.dump({"filters": w.tolist(), "projection": v.tolist()}, output, allow_nan=False)
 print("scene,scored,raw,fixed5,adaptive,cnn,edge_n,edge_cnn,corrected,introduced" +
       (",raw_exact2,introduced_at2,raw_abs_sum,cnn_abs_sum" if args.audit else ""))

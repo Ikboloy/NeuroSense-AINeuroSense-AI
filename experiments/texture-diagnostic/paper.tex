@@ -94,7 +94,18 @@ loss. This exploratory single-seed comparison reuses the evaluation scenes;
 four fewer failures do not establish superiority. See \texttt{mse-audit.csv}
 and \texttt{huber-audit.csv} (run \texttt{residual.py --audit} with and without
 \texttt{--huber}).
-\sect{11 \quad Limitations and reproducibility}
+\sect{11 \quad Hybrid loss at fixed coverage}
+We added $0.2\,\mathrm{sigmoid}((|s-t|-2)/0.15)$ to the Huber objective,
+where $s$ is the unbounded predicted shift and $t$ is the full target residual.
+Only the Huber term clips its target to one pixel. Inference clipping and training
+settings were unchanged. The Huber rerun reproduced its archived CSV exactly.
+On the same 943934 estimates, hybrid Bad-2 fell from 16799 to 16770 versus
+Huber (nine scenes improved, seven tied, five worsened), but MAE rose from
+0.3582 to 0.3589 px. Both had 1322 edge errors. Compared with raw estimates,
+hybrid corrected 1017 failures and introduced 1405, including 1131 at initial
+error exactly two. This single-seed exploratory result did not meet both
+objectives. See \texttt{hybrid-audit.csv}.
+\sect{12 \quad Limitations and reproducibility}
 Three scenes cannot establish population performance. Neighboring windows overlap, and the score calibration may not transfer between cameras. The next test should hold out entire capture environments and measure region-specific failures at matched coverage. The browser demo uses a slider, not the experimental prefix rule.
 
 \href{https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/fea1005b83718de54609b5ecc2f5e40d22ad9ba0/experiments/texture-diagnostic}{Versioned code and measurements}:
