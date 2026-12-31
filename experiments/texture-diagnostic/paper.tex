@@ -39,7 +39,18 @@ On Teddy, local normalization retained 92,985 estimates compared with 76,793 for
 In the Motorcycle exposure variant with perfect rectification, raw input retained only 1.73\% of the region and 70.87\% of scored estimates were wrong. Histogram matching raised coverage to 64.32\% and reduced Bad-2 to 4.01\%. With changed lighting instead, local normalization achieved 4.25\% Bad-2 but retained only 26.94\%. A 50\% coverage gate would reject that frame. These are quarter-resolution variants of one previously inspected scene, so we do not pool them with the external results.
 \sect{5 \quad Fixed confidence cutoffs on Tsukuba}
 We tested the frozen browser model on a separate \href{https://vision.middlebury.edu/stereo/data/scenes2001/data/tsukuba/}{Tsukuba pair} [1] (row 3, columns 3 and 4, native grayscale conversion, reference disparity divided by 16, zeros ignored). Unlike the earlier adaptive filter, these cutoffs apply per pixel. With geometric checks alone, coverage was 79.86\% and Bad-2 was 5.67\% (2711/47802). At 0.95, coverage fell to 54.97\% (37362/67968); 65 of 33268 labeled retained estimates exceeded two pixels of error (0.195\%). At 0.99, coverage fell to 18.94\%. These are descriptive results for one scene, not a universal cutoff recommendation. See \texttt{tsukuba.py} and \texttt{tsukuba.csv}.
-\sect{6 \quad Limitations and reproducibility}
+\sect{6 \quad Matched coverage on six additional scenes}
+We ran the frozen browser model at 0.95 on all six labeled pairs in the
+\href{https://vision.middlebury.edu/stereo/data/scenes2005/}{Middlebury 2005 third-size collection}
+(A. Blasiak, J. Wehrwein and D. Scharstein; views 1 and 5, reference divided by three, zeros ignored).
+At retained pixels with at least 13 retained neighbors including the center in a $5\times5$ window,
+we substituted the lower median of retained disparities. This preserved every mask.
+Of 687460 ROI pixels, 281885 were retained and 281472 had labels.
+Pooled Bad-2 fell from 5079 to 5042 errors (110 corrected, 73 introduced).
+Four scenes improved, Moebius tied and Reindeer worsened by four.
+Coverage ranged from 18.84\% to 62.21\%; the small net gain does not justify
+enabling this filter by default. See \texttt{matched.py} and \texttt{matched.csv}.
+\sect{7 \quad Limitations and reproducibility}
 Three scenes cannot establish population performance. Neighboring windows overlap, and the score calibration may not transfer between cameras. The next test should hold out entire capture environments and measure region-specific failures at matched coverage. The browser demo uses a slider, not the experimental prefix rule.
 
 \href{https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/fea1005b83718de54609b5ecc2f5e40d22ad9ba0/experiments/texture-diagnostic}{Versioned code and measurements}:
