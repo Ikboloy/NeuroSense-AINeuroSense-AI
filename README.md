@@ -1,8 +1,25 @@
-# NeuroSense AI — research software preparation
+# NeuroSense AI · Stereo depth estimation with confidence filtering
 
 **[Try NeuroSense Stereo Lab on Hugging Face](https://huggingface.co/spaces/Ikbola/NeuroSense-Stereo-Lab)** · Explore a synthetic example or load a rectified stereo pair locally in your browser. Adjust the confidence threshold to see how coverage changes. [Methods and evaluation](experiments/texture-diagnostic/README.md)
 
-**Status: early research software, not yet JOSS-ready.**
+**Which depth estimates should a stereo system trust?** Try increasing the confidence threshold in the demo. Black regions represent missing or rejected estimates, not free space.
+
+[Run the GPU benchmark in Colab](https://colab.research.google.com/github/Ikboloy/NeuroSense-AINeuroSense-AI/blob/main/experiments/texture-diagnostic/precision.ipynb) · [CUDA kernels](experiments/texture-diagnostic/stereo_gpu.cu) · [Evaluation code](experiments/texture-diagnostic/precision.py) · [Test locally](#installation)
+
+## Engineering results
+
+On four Middlebury stereo pairs, changing the CUDA implementation from FP64 to FP32 nearly doubled throughput without changing which pixels were retained.
+
+| NVIDIA T4 | Stereo pairs/s | p95 latency | Errors over 2 px |
+| --- | ---: | ---: | ---: |
+| FP64 | 116.19 | 14.53 ms | 452 |
+| FP32 | 231.26 | 4.51 ms | 452 |
+
+[Measured GPU summary](experiments/texture-diagnostic/t4_summary.csv) · [Per-scene reference](experiments/texture-diagnostic/edge_gate.csv)
+
+Each precision used 80 timed runs over the same four pairs. Error counts cover 344,749 retained estimates once. Timing includes host/device transfers and excludes image decoding, camera capture and display. These are T4 measurements, not Jetson or live-camera rates.
+
+**Model selection:** On [21 other scenes](experiments/texture-diagnostic/confidence.csv), accepting every CNN correction produced 16,716 errors over two pixels. A [learned gate](experiments/texture-diagnostic/confidence.py) reduced this to 16,334 at the same coverage. A fixed median filter still had fewer such errors (16,199). [Read the experiment notes](experiments/texture-diagnostic/paper.tex).
 
 NeuroSense AI explores classical stereo matching, left–right consistency, confidence-aware depth estimation and offline 3D candidate analysis for assistive perception research. It is **not** a deployed navigation or haptic system; no pedestrian safety evaluation has been conducted.
 
