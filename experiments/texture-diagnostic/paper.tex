@@ -148,7 +148,20 @@ These are separate high-water marks, not a combined footprint.
 All outputs matched their warm-ups, which reproduced the archived gated
 error counts and sums. This is not a Jetson measurement.
 See \texttt{latency.py} and \texttt{latency.csv}.
-\sect{15 \quad Limitations and reproducibility}
+\sect{15 \quad Native CPU implementation}
+The C++17/OpenMP implementation shares matching costs between views and
+evaluates the CNN per pixel without a full patch matrix. Across the four
+pairs the filtered disparity maps matched exactly and the maximum absolute
+difference over 344749 refined values was below $4\times10^{-15}$ px.
+With the Section 14 timing protocol on the hosted AMD CPU, four threads
+yielded 9.16 pairs/s (88.07 ms median, 155.69 ms nearest-rank p95,
+41.4 MiB process peak RSS). Six threads yielded 6.24 pairs/s (163.74 ms
+median, 40.5 MiB peak). These short separate runs include scheduling
+variability; neither establishes sustained 10 Hz. The previous implementation
+also included Node startup and used different threading. For reproduction
+see \texttt{fast.py}, \texttt{fast.csv} and \texttt{fast6.csv} (set
+\texttt{OMP\_NUM\_THREADS=6} for the latter). Jetson remains untested.
+\sect{16 \quad Limitations and reproducibility}
 Three scenes cannot establish population performance. Neighboring windows overlap, and the score calibration may not transfer between cameras. The next test should hold out entire capture environments and measure region-specific failures at matched coverage. The browser demo uses a slider, not the experimental prefix rule.
 
 \href{https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/fea1005b83718de54609b5ecc2f5e40d22ad9ba0/experiments/texture-diagnostic}{Versioned code and measurements}:
