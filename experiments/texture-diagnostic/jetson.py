@@ -16,14 +16,15 @@ fast = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fast)
 from edge_gate import read
 
+single = "--fp32" in sys.argv
 host = "--host-check" in sys.argv
 if host:
     xp = np
-    lib = ct.CDLL("./check.so")
+    lib = ct.CDLL("./check32.so" if single else "./check.so")
 else:
     import cupy as xp
     lib = xp.RawModule(code=Path("stereo_gpu.cu").read_text(),
-                       options=("--std=c++17", "--fmad=false"))
+                       options=("--std=c++17", "--fmad=false") + (("-DUSE_FP32",) if single else ()))
 
 
 def kernel(name):
@@ -39,7 +40,8 @@ def kernel(name):
 
 
 match, score, gate = map(kernel, ("match", "filter_score", "gate"))
-nets, *weights = [xp.asarray(t) for t in
+dtype = xp.float32 if single else xp.float64
+nets, *weights = [xp.asarray(t, dtype=dtype) for t in
                   (fast.nets, fast.w, fast.v, fast.mu, fast.scale, fast.beta)]
 
 
@@ -49,7 +51,7 @@ def run(a, b):
     h, w = map(np.int32, a.shape)
     a, b = (xp.ascontiguousarray(t, dtype=xp.uint8) for t in (a, b))
     left, right, d = [xp.zeros_like(a) for _ in range(3)]
-    lg, rg, pred = [xp.zeros(a.shape, dtype=xp.float64) for _ in range(3)]
+    lg, rg, pred = [xp.zeros(a.shape, dtype=dtype) for _ in range(3)]
     match(a.size, a, b, w, h, np.int32(1), left, lg)
     match(a.size, b, a, w, h, np.int32(-1), right, rg)
     score(a.size, a, w, h, left, right, lg, rg, nets, d)
@@ -74,3 +76,4 @@ if __name__ == "__main__":
                 print("host" if host else "cuda", scene, rep, ms, len(pred),
                       np.max(abs(pred-ref)), 0 if host else xp.get_default_memory_pool().total_bytes(),
                       sep=",")
+
