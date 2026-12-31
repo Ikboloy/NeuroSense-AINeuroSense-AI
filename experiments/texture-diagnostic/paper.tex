@@ -133,7 +133,22 @@ The guard suppressed 6427 corrections. All 18 additional failures net
 versus the ordinary gate came from Bull, including five on edges.
 The ordinary gate remains preferable on this small sample; four pairs
 cannot establish general robustness. See \texttt{edge\_gate.csv}.
-\sect{14 \quad Limitations and reproducibility}
+\sect{14 \quad CPU timing of the ordinary gate}
+On a hosted Linux x86-64 AMD EPYC 9V74 CPU, we measured the four Section 13
+pairs at native size, one warm-up and five timed runs per pair, with
+OpenBLAS and OpenMP thread counts set to one. Median stereo latency was
+716.7 ms including fresh Node startup and pipe transfer. Median NumPy
+refinement including patch extraction and gating was 146.6 ms. Total latency
+had median 878.1 ms and nearest-rank 95th percentile 1134.8 ms.
+Sequential throughput was 1.10 pairs/s (20 divided by summed seconds),
+excluding input decoding, camera capture and rendering. Stereo accounted for
+82.5\% of timed work. Peak Python RSS was 183.9 MiB including validation;
+maximum child RSS also read 183.9 MiB and may include inherited memory.
+These are separate high-water marks, not a combined footprint.
+All outputs matched their warm-ups, which reproduced the archived gated
+error counts and sums. This is not a Jetson measurement.
+See \texttt{latency.py} and \texttt{latency.csv}.
+\sect{15 \quad Limitations and reproducibility}
 Three scenes cannot establish population performance. Neighboring windows overlap, and the score calibration may not transfer between cameras. The next test should hold out entire capture environments and measure region-specific failures at matched coverage. The browser demo uses a slider, not the experimental prefix rule.
 
 \href{https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/fea1005b83718de54609b5ecc2f5e40d22ad9ba0/experiments/texture-diagnostic}{Versioned code and measurements}:
