@@ -49,7 +49,7 @@ def run(a, b):
     if a.shape != b.shape or a.ndim != 2 or a.shape[1] <= 148 or not 0 < a.size <= 100000000:
         raise ValueError("Expected equal, nonempty grayscale frames wider than 148")
     h, w = map(np.int32, a.shape)
-    a, b = (xp.ascontiguousarray(t, dtype=xp.uint8) for t in (a, b))
+    a, b = (xp.asarray(t, dtype=xp.uint8, order="C") for t in (a, b))
     left, right, d = [xp.zeros_like(a) for _ in range(3)]
     lg, rg, pred = [xp.zeros(a.shape, dtype=dtype) for _ in range(3)]
     match(a.size, a, b, w, h, np.int32(1), left, lg)
