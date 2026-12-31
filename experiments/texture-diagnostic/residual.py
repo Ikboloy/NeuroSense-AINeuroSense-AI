@@ -2,7 +2,10 @@
 python matched.py ALL-2views.zip --cache train05
 python matched.py scenes06.zip --2006 --cache test06
 OPENBLAS_NUM_THREADS=1 python residual.py > residual.csv
+OPENBLAS_NUM_THREADS=1 python residual.py --huber > huber.csv
+Add --audit to either command to append threshold diagnostics.
 """
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -26,7 +29,7 @@ def patches(z):
     return np.column_stack((mask*delta, mask, mask*contrast))
 
 
-def fit():
+def fit(huber):
     rng = np.random.default_rng(42)
     points = []
     for name in ("Art", "Books", "Dolls", "Laundry", "Moebius", "Reindeer"):
@@ -47,7 +50,10 @@ def fit():
         for batch in np.array_split(data, 275):
             x = batch[:, :-1]
             h = np.maximum(x @ w, 0)
-            error = (h @ v - batch[:, -1])/len(batch)
+            error = h @ v - batch[:, -1]
+            if huber:
+                error = np.clip(error, -.25, .25)
+            error /= len(batch)
             dw = .9*dw + x.T @ ((error[:, None]*v)*(h > 0))
             dv = .9*dv + h.T @ error
             w -= .02*dw
@@ -55,10 +61,15 @@ def fit():
     return w, v
 
 
-w, v = fit()
-with open("residual_weights.json", "w") as output:
+parser = argparse.ArgumentParser()
+parser.add_argument("--huber", action="store_true", help="Huber delta = 0.25 px")
+parser.add_argument("--audit", action="store_true")
+args = parser.parse_args()
+w, v = fit(args.huber)
+with open("huber_weights.json" if args.huber else "residual_weights.json", "w") as output:
     json.dump({"filters": w.tolist(), "projection": v.tolist()}, output, allow_nan=False)
-print("scene,scored,raw,fixed5,adaptive,cnn,edge_n,edge_cnn,corrected,introduced")
+print("scene,scored,raw,fixed5,adaptive,cnn,edge_n,edge_cnn,corrected,introduced" +
+      (",raw_exact2,introduced_at2,raw_abs_sum,cnn_abs_sum" if args.audit else ""))
 with open("adaptive2006.csv") as source:
     for row in csv.DictReader(source):
         name = row["scene"]
@@ -74,6 +85,13 @@ with open("adaptive2006.csv") as source:
             edge = z["edge"][keep] & (gt > 0)
             assert (raw.sum(), edge.sum(), (gt > 0).sum()) == tuple(
                 int(row[k]) for k in ("raw", "edge_n", "scored"))
+            audit = []
+            if args.audit:
+                valid = gt > 0
+                distance = np.abs(d[keep]-gt)
+                exact = valid & (distance == 2)
+                audit = [exact.sum(), (exact & bad).sum(), distance[valid].sum(),
+                         np.abs(pred[valid]-gt[valid]).sum()]
             print(name, row["scored"], raw.sum(), row["fixed5"], row["adaptive"],
                   bad.sum(), edge.sum(), bad[edge].sum(), (raw & ~bad).sum(),
-                  (bad & ~raw).sum(), sep=",")
+                  (bad & ~raw).sum(), *audit, sep=",")

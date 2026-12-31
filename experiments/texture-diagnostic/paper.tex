@@ -79,7 +79,22 @@ and thirteen worsened. A second training run reproduced the counts.
 The loss does not directly optimize Bad-2; this experiment does not isolate the
 cause of the regression. We retain the CNN as an experimental baseline only.
 See \texttt{residual.py} and \texttt{residual.csv}.
-\sect{10 \quad Limitations and reproducibility}
+\sect{10 \quad Loss comparison and threshold crossings}
+We repeated Section 9 with Huber loss ($\delta=0.25$ px), holding the seed,
+training data, architecture and optimizer fixed. On the same 943934 labeled
+estimates, pooled mean absolute error was 0.4222 px raw, 0.3601 with squared
+loss and 0.3582 with Huber. Bad-2 counts were 16382, 16803 and 16799,
+respectively. Huber corrected 992 raw failures but introduced 1409, including
+1137 of the 4250 estimates originally exactly two pixels from ground truth.
+The corresponding squared-loss count was 1127 of 1359 new failures.
+Under a strict greater-than-two rule, even a tiny outward adjustment at equality
+creates a failure. This explains most new crossings, not the direction of the
+learned adjustments. Huber edge failures rose from 1320 to 1322 versus squared
+loss. This exploratory single-seed comparison reuses the evaluation scenes;
+four fewer failures do not establish superiority. See \texttt{mse-audit.csv}
+and \texttt{huber-audit.csv} (run \texttt{residual.py --audit} with and without
+\texttt{--huber}).
+\sect{11 \quad Limitations and reproducibility}
 Three scenes cannot establish population performance. Neighboring windows overlap, and the score calibration may not transfer between cameras. The next test should hold out entire capture environments and measure region-specific failures at matched coverage. The browser demo uses a slider, not the experimental prefix rule.
 
 \href{https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/fea1005b83718de54609b5ecc2f5e40d22ad9ba0/experiments/texture-diagnostic}{Versioned code and measurements}:
