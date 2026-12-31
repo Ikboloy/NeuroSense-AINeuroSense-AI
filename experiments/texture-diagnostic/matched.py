@@ -1,4 +1,6 @@
 """python matched.py ALL-2views.zip > matched.csv (Node, Pillow, NumPy)
+python matched.py ALL-2views.zip --adaptive > adaptive.csv
+python matched.py ALL-2views.zip --adaptive --strict > strict.csv
 Source: https://vision.middlebury.edu/stereo/data/scenes2005/ThirdSize/zip-2views/ALL-2views.zip
 """
 import subprocess
@@ -31,7 +33,50 @@ def refine(d):
     return np.where((d > 0) & (count >= 13), mid, d)
 
 
-print("scene,roi,kept,coverage_pct,scored,raw_bad2,median_bad2,fixed,introduced")
+def adaptive(d, image):
+    """Prefer small windows and only replace isolated disparity outliers."""
+    from numpy.lib.stride_tricks import sliding_window_view
+    result = d.copy()
+    pending = d > 0
+    gray = image.astype(np.int16)
+    for r in (1, 2, 3):
+        size = 2*r+1
+        def tiles(x):
+            return sliding_window_view(np.pad(x, r), (size, size))
+        similar = np.abs(tiles(gray)-gray[..., None, None]) <= 20
+        values = np.where(similar, tiles(d), 0).reshape(*d.shape, -1)
+        count = (values > 0).sum(-1)
+        ready = pending & (count >= max(5, size*size//3))
+        values.sort(axis=-1)
+        idx = values.shape[-1]-1-count//2
+        med = np.take_along_axis(values, idx[..., None], -1)[..., 0].astype(int)
+        votes = ((values > 0) & (np.abs(values-med[..., None]) <= 1)).sum(-1)
+        if "--strict" in sys.argv[2:]:
+            change = ready & (votes*4 >= count*3) & (np.abs(d-med) > 2)
+        else:
+            change = ready & (votes*3 >= count*2) & (np.abs(d-med) >= 1)
+        result[change] = med[change]
+        pending &= ~ready
+    return result
+
+
+def boundary(gt):
+    """Evaluation only: disparity jump >2 to a labeled 4-neighbor."""
+    edge = np.zeros_like(gt, dtype=bool)
+    for axis in (0, 1):
+        x = gt.swapaxes(0, axis)
+        e = edge.swapaxes(0, axis)
+        jump = (x[1:] > 0) & (x[:-1] > 0) & (np.abs(np.diff(x, axis=0)) > 2)
+        e[1:] |= jump
+        e[:-1] |= jump
+    return edge
+
+
+compare = "--adaptive" in sys.argv[2:]
+if compare:
+    print("scene,scored,raw,fixed5,adaptive,edge_n,edge_raw,edge_fixed5,edge_adaptive,corrected,introduced")
+else:
+    print("scene,roi,kept,coverage_pct,scored,raw_bad2,median_bad2,fixed,introduced")
 with zipfile.ZipFile(sys.argv[1]) as archive:
     for scene in ("Art", "Books", "Dolls", "Laundry", "Moebius", "Reindeer"):
         def read(name):
@@ -50,5 +95,14 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         valid = (gt > 0) & (d > 0)
         raw = np.abs(d[valid]-gt[valid]) > 2
         post = np.abs(m[valid]-gt[valid]) > 2
+        if compare:
+            filtered = adaptive(d, a)
+            assert np.array_equal(filtered > 0, d > 0)
+            err = np.abs(filtered[valid]-gt[valid]) > 2
+            edge = boundary(gt)[valid]
+            print(scene, valid.sum(), raw.sum(), post.sum(), err.sum(), edge.sum(),
+                  raw[edge].sum(), post[edge].sum(), err[edge].sum(),
+                  (raw & ~err).sum(), (~raw & err).sum(), sep=",")
+            continue
         print(scene, roi, kept, round(100*kept/roi, 3), valid.sum(), raw.sum(),
               post.sum(), (raw & ~post).sum(), (~raw & post).sum(), sep=",")

@@ -50,7 +50,11 @@ Pooled Bad-2 fell from 5079 to 5042 errors (110 corrected, 73 introduced).
 Four scenes improved, Moebius tied and Reindeer worsened by four.
 Coverage ranged from 18.84\% to 62.21\%; the small net gain does not justify
 enabling this filter by default. See \texttt{matched.py} and \texttt{matched.csv}.
-\sect{7 \quad Limitations and reproducibility}
+\sect{7 \quad Exploratory edge-aware refinement}
+On the same six scenes we selected the smallest supported window (3, 5 or 7 pixels wide), restricting votes to retained neighbors within 20 gray levels of the center. A strict 75\% consensus within one pixel of the median and a correction above two pixels left Bad-2 counts unchanged. We then relaxed consensus to two thirds and allowed one-pixel corrections. This is development-set tuning, not independent validation.
+With identical masks the relaxed filter corrected 77 errors and introduced 31 relative to raw output (5033 errors versus 5042 for fixed filtering). At 4421 scored pixels with a labeled four-neighbor disparity jump above two pixels, raw, fixed and adaptive counts were 1481, 1494 and 1475. This proxy does not identify semantic boundaries. Reindeer returned to baseline (773 versus 777 fixed); Dolls gained one boundary error over raw. The default remains unchanged.
+See \texttt{adaptive.csv} and \texttt{strict.csv}.
+\sect{8 \quad Limitations and reproducibility}
 Three scenes cannot establish population performance. Neighboring windows overlap, and the score calibration may not transfer between cameras. The next test should hold out entire capture environments and measure region-specific failures at matched coverage. The browser demo uses a slider, not the experimental prefix rule.
 
 \href{https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/fea1005b83718de54609b5ecc2f5e40d22ad9ba0/experiments/texture-diagnostic}{Versioned code and measurements}:
