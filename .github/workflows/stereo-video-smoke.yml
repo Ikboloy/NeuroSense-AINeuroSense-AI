@@ -1,0 +1,20 @@
+name: Stereo video smoke test
+on:
+  push:
+    paths: ['experiments/texture-diagnostic/**', '.github/workflows/stereo-video-smoke.yml']
+  pull_request:
+    paths: ['experiments/texture-diagnostic/**', '.github/workflows/stereo-video-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -f Dockerfile.video -t neurosense-video .
+        working-directory: experiments/texture-diagnostic
+      - run: docker run --rm --network none neurosense-video
