@@ -1,6 +1,8 @@
 """python matched.py ALL-2views.zip > matched.csv (Node, Pillow, NumPy)
 python matched.py ALL-2views.zip --adaptive > adaptive.csv
 python matched.py ALL-2views.zip --adaptive --strict > strict.csv
+python matched.py scenes06.zip --adaptive --2006 > adaptive2006.csv
+Save as scenes06.zip: https://vision.middlebury.edu/stereo/data/scenes2006/ThirdSize/zip-2views/ALL-2views.zip
 Source: https://vision.middlebury.edu/stereo/data/scenes2005/ThirdSize/zip-2views/ALL-2views.zip
 """
 import subprocess
@@ -74,11 +76,16 @@ def boundary(gt):
 
 compare = "--adaptive" in sys.argv[2:]
 if compare:
-    print("scene,scored,raw,fixed5,adaptive,edge_n,edge_raw,edge_fixed5,edge_adaptive,corrected,introduced")
+    print("scene,scored,raw,fixed5,adaptive,edge_n,edge_raw,edge_fixed5,edge_adaptive,corrected,introduced" + (",roi,kept" if "--2006" in sys.argv else ""))
 else:
     print("scene,roi,kept,coverage_pct,scored,raw_bad2,median_bad2,fixed,introduced")
 with zipfile.ZipFile(sys.argv[1]) as archive:
-    for scene in ("Art", "Books", "Dolls", "Laundry", "Moebius", "Reindeer"):
+    scenes = ("Art", "Books", "Dolls", "Laundry", "Moebius", "Reindeer")
+    if "--2006" in sys.argv[2:]:
+        scenes = sorted(p.split("/")[0] for p in archive.namelist() if p.endswith("/disp1.png"))
+        if len(set(scenes)) != 21 or len(scenes) != 21:
+            raise ValueError("Expected 21 labeled Middlebury 2006 pairs")
+    for scene in scenes:
         def read(name):
             with archive.open(f"{scene}/{name}.png") as file:
                 return np.asarray(Image.open(file).convert("L"))
@@ -102,7 +109,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
             edge = boundary(gt)[valid]
             print(scene, valid.sum(), raw.sum(), post.sum(), err.sum(), edge.sum(),
                   raw[edge].sum(), post[edge].sum(), err[edge].sum(),
-                  (raw & ~err).sum(), (~raw & err).sum(), sep=",")
+                  (raw & ~err).sum(), (~raw & err).sum(), *((roi, kept) if "--2006" in sys.argv else ()), sep=",")
             continue
         print(scene, roi, kept, round(100*kept/roi, 3), valid.sum(), raw.sum(),
               post.sum(), (raw & ~post).sum(), (~raw & post).sum(), sep=",")

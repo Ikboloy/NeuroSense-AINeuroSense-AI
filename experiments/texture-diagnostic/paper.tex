@@ -54,7 +54,19 @@ enabling this filter by default. See \texttt{matched.py} and \texttt{matched.csv
 On the same six scenes we selected the smallest supported window (3, 5 or 7 pixels wide), restricting votes to retained neighbors within 20 gray levels of the center. A strict 75\% consensus within one pixel of the median and a correction above two pixels left Bad-2 counts unchanged. We then relaxed consensus to two thirds and allowed one-pixel corrections. This is development-set tuning, not independent validation.
 With identical masks the relaxed filter corrected 77 errors and introduced 31 relative to raw output (5033 errors versus 5042 for fixed filtering). At 4421 scored pixels with a labeled four-neighbor disparity jump above two pixels, raw, fixed and adaptive counts were 1481, 1494 and 1475. This proxy does not identify semantic boundaries. Reindeer returned to baseline (773 versus 777 fixed); Dolls gained one boundary error over raw. The default remains unchanged.
 See \texttt{adaptive.csv} and \texttt{strict.csv}.
-\sect{8 \quad Limitations and reproducibility}
+\sect{8 \quad Frozen transfer to Middlebury 2006}
+We applied the relaxed rule from Section 7 without retuning to all 21 labeled
+\href{https://vision.middlebury.edu/stereo/data/scenes2006/}{Middlebury 2006}
+third-size pairs (views 1 and 5, default exposure, disparity divided by three).
+Masks were identical: 954141 of 2210010 ROI pixels retained, 943934 labeled.
+Pooled Bad-2 counts were 16382 raw, 16199 fixed and 16259 adaptive.
+Adaptive corrected 313 raw errors but introduced 190; it improved 11 scenes,
+tied seven and worsened three. On 4227 depth-edge pixels the counts were
+1312, 1315 and 1311 respectively. A one-error gain over raw does not
+establish better boundary preservation. Fixed filtering had fewer pooled
+errors despite losing to adaptive on ten scenes and winning on six.
+Repeated scene families limit independence. See \texttt{adaptive2006.csv}.
+\sect{9 \quad Limitations and reproducibility}
 Three scenes cannot establish population performance. Neighboring windows overlap, and the score calibration may not transfer between cameras. The next test should hold out entire capture environments and measure region-specific failures at matched coverage. The browser demo uses a slider, not the experimental prefix rule.
 
 \href{https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/fea1005b83718de54609b5ecc2f5e40d22ad9ba0/experiments/texture-diagnostic}{Versioned code and measurements}:
