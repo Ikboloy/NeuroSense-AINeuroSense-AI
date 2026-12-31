@@ -1,0 +1,5 @@
+mode,scene,repeat,ms,kept,max_abs_delta,cupy_pool_bytes
+host,barn1,0,1301.964243000043,88683,0.0,0
+host,barn2,0,1296.0212420000516,79619,0.0,0
+host,bull,0,1061.170594000032,84296,0.0,0
+host,sawtooth,0,1137.6887499999384,92151,0.0,0
