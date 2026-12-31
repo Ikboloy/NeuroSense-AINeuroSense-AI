@@ -1,14 +1,14 @@
-<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NeuroSense · Stereo Lab</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NeuroSense · Stereo Lab</title>
 <style>
 *{box-sizing:border-box}body{background:#091421;color:#f4f7ff;font:16px/1.5 system-ui;margin:0}main{max-width:1000px;margin:auto;padding:4vw}b,a,output{color:#64e3ca}h1{font-size:clamp(28px,5vw,52px);margin:15px 0;letter-spacing:-1px}p,small{color:#b3c6d9}section{background:#112436;border:1px solid #274158;padding:18px;border-radius:16px;margin:15px 0}.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:16px}canvas{width:100%;display:block;margin:9px 0;border-radius:8px}input{width:100%;accent-color:#57dac6}button{font:inherit;border:0;padding:10px 16px;background:#62dec5;border-radius:9px;cursor:pointer;margin:10px 6px 0 0}button+button{background:#28455d;color:white}#status{font-weight:bold}strong{font-size:24px}
-</style><main><b>NEUROSENSE　/　STEREO LAB</b><h1>Ikki suratdan chuqurlik xaritasi</h1>
-<p>Demo sun’iy tasvir bilan boshlanadi. O‘zingiz sinash uchun bir xil o‘lchamdagi, gorizontal tekislangan chap va o‘ng suratlarni tanlang. Hisoblash brauzeringizda bajariladi.</p>
-<section><div class="pair"><label>01　Chap kamera<canvas id="a"></canvas><input type="file" accept="image/*" id="left"></label><label>02　O‘ng kamera<canvas id="b"></canvas><input type="file" accept="image/*" id="right"></label></div>
-<button id="run">Suratlarni tahlil qilish</button><button id="demo">Namunani tiklash</button><p id="status" role="status"></p></section>
-<section><div class="pair"><label>Ishonch chegarasi · <output id="value"></output><input type="range" min="0" max="100" value="90" id="limit"></label><div>Qamrov　<strong id="coverage"></strong></div></div>
-<div class="pair"><div>Siljish xaritasi<canvas id="depth"></canvas><small>Ko‘k → sariq: kichikdan katta siljishgacha.</small></div><div>Model ishonchi<canvas id="conf"></canvas><small>Qizil → yashil: pastdan yuqori ishonchgacha.</small></div></div>
-<p>Qora joylar — baholanmagan yoki rad etilgan nuqtalar. Qamrov chetlar chiqarilgan hudud bo‘yicha hisoblanadi. Ishonch balli aniqlik kafolati emas.</p></section>
-<small>Tadqiqot prototipi · Masofani metrda o‘lchamaydi. Navigatsiya uchun mo‘ljallanmagan. <a href="https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI">GitHub ↗</a></small></main>
+</style><main><b>NEUROSENSE　/　STEREO LAB</b><h1>Explore stereo disparity</h1>
+<p>Start with the synthetic example or select two rectified, equally sized images. Processing stays in your browser.</p>
+<section><div class="pair"><label>01　Left camera<canvas id="a"></canvas><input type="file" accept="image/*" id="left"></label><label>02　Right camera<canvas id="b"></canvas><input type="file" accept="image/*" id="right"></label></div>
+<button id="run">Analyze pair</button><button id="demo">Reset example</button><p id="status" role="status"></p></section>
+<section><div class="pair"><label>Confidence threshold · <output id="value"></output><input type="range" min="0" max="100" value="90" id="limit"></label><div>Coverage　<strong id="coverage"></strong></div></div>
+<div class="pair"><div>Disparity map<canvas id="depth"></canvas><small>Blue to yellow: small to large disparity.</small></div><div>Model confidence<canvas id="conf"></canvas><small>Red to green: low to high confidence.</small></div></div>
+<p>Black regions are unknown or rejected. Coverage excludes side margins. A high score does not guarantee a correct match.</p></section>
+<small>Research prototype. Disparity is measured in pixels, not meters. Not for navigation. <a href="https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI">GitHub ↗</a> · <a href="benchmark.html">Benchmark dashboard</a></small></main>
 <script src="weights.js"></script><script src="stereo.js"></script><script>
 const $=id=>document.getElementById(id)
 let result,w,h
@@ -35,19 +35,19 @@ function sample(){
  let seed=19
  const a=Uint8Array.from({length:w*h},(_,i)=>{seed=seed*16807%2147483647;return 35+seed%110+(i%w>200?75:0)})
  const b=a.map((_,i)=>a[i+(i%w<160?10:40)]||0)
- show(a,b,'Sun’iy namuna · 10 va 40 piksel siljish')
+ show(a,b,'Synthetic pair · 10 and 40 pixel shifts')
 }
 $('run').onclick=async()=>{
  try{
  const files=[$('left').files[0],$('right').files[0]]
- if(files.some(f=>!f))throw Error('Ikkala suratni ham tanlang.')
+ if(files.some(f=>!f))throw Error('Select both images.')
  const [a,b]=await Promise.all(files.map(f=>createImageBitmap(f)))
- if(a.width!==b.width||a.height!==b.height)throw Error('Suratlar o‘lchami teng bo‘lishi kerak.')
+ if(a.width!==b.width||a.height!==b.height)throw Error('Image dimensions must match.')
  const k=Math.min(1,480/a.width,320/a.height)
- if(a.width*k<180||a.height*k<16)throw Error('Tasvir juda kichik yoki tor.')
+ if(a.width*k<180||a.height*k<16)throw Error('Image too small or narrow.')
  w=Math.round(a.width*k);h=Math.round(a.height*k)
  function gray(im){let c=document.createElement('canvas');c.width=w;c.height=h;let ctx=c.getContext('2d');ctx.drawImage(im,0,0,w,h);im.close();let p=ctx.getImageData(0,0,w,h).data;return Uint8ClampedArray.from({length:w*h},(_,i)=>.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2])}
- show(gray(a),gray(b),'Hisoblandi · '+w+' × '+h)
+ show(gray(a),gray(b),'Processed · '+w+' × '+h)
  }catch(e){$('status').textContent=e.message}
 }
 $('limit').oninput=draw;$('demo').onclick=sample;sample()

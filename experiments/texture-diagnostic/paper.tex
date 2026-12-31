@@ -1,0 +1,51 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm]{geometry}
+\usepackage{booktabs,xcolor,hyperref}
+\definecolor{ink}{HTML}{104E57}
+\hypersetup{colorlinks=true,urlcolor=ink}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\newcommand{\sect}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par}
+\begin{document}
+{\sffamily\color{ink}NEUROSENSE AI\hfill RESEARCH NOTE \quad / \quad 31 DEC 2026}
+
+{\huge\bfseries When more stereo matches mean more errors: a study of confidence filtering under changes in illumination\par}
+Ikboloy Sobirova \quad Independent researcher \quad
+\href{https://orcid.org/0009-0009-8032-9837}{ORCID 0009-0009-8032-9837}
+
+\textbf{Abstract.} Can a stereo system retain more disparity estimates without raising the error rate among those retained? We compared raw grayscale, histogram matching and local contrast normalization under a shared confidence filter. On three held-out scenes, local normalization raised mean coverage from 70.33\% to 84.55\%, but raised mean conditional error from 3.64\% to 5.62\%. Histogram matching yielded the lowest mean error, yet missed the 5\% target on one scene. A separate exposure stress test shows why an aggregate confidence threshold alone is insufficient.
+\sect{1 \quad Research question and protocol}
+A missing estimate and a confident error have different consequences for spatial mapping. Instead of scoring only the estimates a method returns, we report how much of the image remains available. The experiment uses the Middlebury stereo datasets [1--3]. It evaluates disparity, not metric distance, obstacle detection or human navigation.
+
+The matcher minimizes mean absolute intensity difference over $5\times5$ windows for integer shifts 0--72. We exclude 74 columns at each side, zero disparity, tied minima and left/right disagreement above one pixel. A synthetic neural classifier uses two cost margins, consistency and two intensity differences. A second classifier adds the first score and neighborhood support at radii 1, 3 and 6. Both have eight hidden units. The second model uses two real training pairs (chess and winter gear). Temperature scaling [4] uses cross-predictions between these two scenes, with $T=0.97128$.
+
+The filter ranks candidates by predicted correctness $p_i$ and retains the largest prefix with mean $1-p_i$ at most 0.05, preserving ties. This is a model estimate, not a bound. Coverage divides retained count by the evaluation area. Bad-2 divides the number of absolute disparity errors above two working pixels by retained pixels with valid reference labels. A frame with no output has undefined Bad-2.
+\sect{2 \quad Comparing the preprocessing methods}
+Histogram matching maps right-view intensities to left-view quantiles. Local normalization centers each view in $21\times21$ windows and scales by $32/\sqrt{\mathrm{variance}+25}$ before adding 128 and clipping. All methods use the same downstream weights. The heuristic chose raw on all three external scenes; the learned selector chose local on all three. Thus the comparison cannot separate routing from a constant preprocessing choice.
+\newpage
+{\sffamily\color{ink}NEUROSENSE AI\hfill EXTERNAL EVALUATION}
+\sect{3 \quad Results on held-out scenes}
+Each entry is coverage / Bad-2 (\%). We use the supplied OpenCV Extra resolution, divide reference values by 4 for Cones and Teddy and by 8 for Venus, and exclude zero reference labels. Means weight scenes equally.
+\begin{center}
+\begin{tabular}{lrrr}\toprule
+Scene & Raw & Histogram & Local\\\midrule
+Cones & 65.33 / 3.79 & 88.88 / 3.26 & 87.08 / 4.33 \\
+Teddy & 67.81 / 4.86 & 70.65 / 5.17 & 82.11 / 6.71 \\
+Venus & 77.85 / 2.27 & 78.71 / 2.00 & 84.46 / 5.81 \\
+Mean & 70.33 / 3.64 & 79.41 / 3.48 & 84.55 / 5.62 \\
+\bottomrule\end{tabular}
+\end{center}
+On Teddy, local normalization retained 92,985 estimates compared with 76,793 for raw input. Among estimates with a reference label, the number of errors rose from 3,662 to 6,154. Raw met both reporting criteria (coverage at least 50\%, Bad-2 at most 5\%) on all three scenes; histogram met both twice and local once. Different methods retain different pixels. Equal-coverage experiments are needed to isolate ranking quality.
+\sect{4 \quad Exposure and lighting stress test}
+In the Motorcycle exposure variant with perfect rectification, raw input retained only 1.73\% of the region and 70.87\% of scored estimates were wrong. Histogram matching raised coverage to 64.32\% and reduced Bad-2 to 4.01\%. With changed lighting instead, local normalization achieved 4.25\% Bad-2 but retained only 26.94\%. A 50\% coverage gate would reject that frame. These are quarter-resolution variants of one previously inspected scene, so we do not pool them with the external results.
+\sect{5 \quad Limitations and reproducibility}
+Three scenes cannot establish population performance. Neighboring windows overlap, and the score calibration may not transfer between cameras. The next test should hold out entire capture environments and measure region-specific failures at matched coverage. The browser demo uses a slider, not the experimental prefix rule.
+
+\href{https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/fea1005b83718de54609b5ecc2f5e40d22ad9ba0/experiments/texture-diagnostic}{Versioned code and measurements}:
+\texttt{external.csv} and \texttt{photometric.csv}. Original training images are not bundled. \href{https://huggingface.co/spaces/Ikbola/NeuroSense-Stereo-Lab}{Interactive demo}. AI assistance was used for code, analysis and drafting. This research note has not been peer reviewed.
+\sect{References}
+\small
+[1] D. Scharstein and R. Szeliski. A taxonomy and evaluation of dense two-frame stereo correspondence algorithms. IJCV, 2002. \href{https://vision.middlebury.edu/stereo/data/}{Dataset index}.\\
+[2] D. Scharstein and R. Szeliski. High-accuracy stereo depth maps using structured light. CVPR, 2003.\\
+[3] D. Scharstein et al. High-resolution stereo datasets with subpixel-accurate ground truth. GCPR, 2014.\\
+[4] C. Guo et al. \href{https://proceedings.mlr.press/v70/guo17a.html}{On calibration of modern neural networks}. ICML, 2017.
+\end{document}

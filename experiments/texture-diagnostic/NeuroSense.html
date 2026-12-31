@@ -1,11 +1,11 @@
-<!doctype html><html lang="uz"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NeuroSense · Stereo lab</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NeuroSense · Stereo lab</title>
 <style>
 *{box-sizing:border-box}body{background:#0b1520;color:#eef6fb;font:16px/1.5 system-ui;margin:0}main{max-width:970px;margin:auto;padding:5vw 4vw}header{color:#67e6ce;letter-spacing:3px;font:600 14px monospace}h1{font-size:clamp(27px,5vw,46px);letter-spacing:-1px;margin:24px 0 0}p,small{color:#b3c5d6}section,article{background:#142433;border:1px solid #294152;border-radius:16px;padding:20px;margin-top:15px}section,.row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between}select,button{font:inherit;color:white;background:#203749;padding:10px;border:1px solid #47627a;border-radius:9px}button{cursor:pointer}input{accent-color:#67e6ce;vertical-align:middle}b{color:#67e6ce}strong{font-size:20px}em{font:14px monospace;color:#ffc481}.grid{display:grid;grid-template-columns:1fr 1fr;gap:25px;margin-top:15px}i{height:8px;background:#304153;display:block;border-radius:5px;margin:8px 0;overflow:hidden}i:before{content:'';display:block;width:var(--w);background:var(--c);height:100%}footer{margin-top:25px}a{color:#67e6ce}summary{cursor:pointer}details{margin-top:14px;color:#b3c5d6}
-</style><main><header>NEUROSENSE / STEREO LAB</header><h1>Qamrov va xato</h1><p>3 ta yangi sahna · 9 ta o‘lchov · OpenCV Extra</p>
-<section><label>Sahna &nbsp;<select id="scene"><option value="">Uchala sahna</option><option>Cones</option><option>Teddy</option><option>Venus</option></select></label><label>Xato chegarasi <input type="range" id="risk" min="1" max="10" step=".5" value="5"> <b id="limit"></b></label></section>
+</style><main><header>NEUROSENSE / STEREO LAB</header><h1>Coverage and disparity error</h1><p>3 held-out scenes · 9 measurements · OpenCV Extra</p>
+<section><label>Scene &nbsp;<select id="scene"><option value="">All scenes</option><option>Cones</option><option>Teddy</option><option>Venus</option></select></label><label>Error limit <input type="range" id="risk" min="1" max="10" step=".5" value="5"> <b id="limit"></b></label></section>
 <p id="note"></p><div id="cards"></div>
-<footer><button id="save">CSV yuklash ↓</button> &nbsp; <a href="https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/main/experiments/texture-diagnostic">GitHub ↗</a>
-<details><summary>Natijalar qanday hisoblandi?</summary>Qamrov — tekshirilgan hududdagi saqlangan piksellar ulushi. Xato (Bad-2) — etaloni mavjud saqlangan baholardan 2 pikseldan ortiq adashganlari ulushi. Umumiy natija sahnalarning teng vaznli o‘rtachasi. Xato ustuni 0–10% shkalada. Chegara faqat natijalarni saralaydi, modelni qayta o‘qitmaydi. Uchta sahna navigatsiya uchun yetarli dalil emas.</details></footer></main>
+<footer><button id="save">Download CSV ↓</button> &nbsp; <a href="https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/main/experiments/texture-diagnostic">GitHub ↗</a>
+<details><summary>How are the results calculated?</summary>Coverage is the fraction of retained pixels in the evaluation region. Bad-2 is the share of retained labeled estimates off by more than two pixels. Each scene has equal weight. Error bars use a 0–10% scale. The slider changes reporting criteria only. Three scenes cannot establish navigation safety.</details></footer></main>
 <script>
 const csv=`scene,method,rule,learned,labeled,ece_pct,brier,kept,coverage_pct,scored,bad2,bad_pct
 cones,raw,raw,local,85919,2.136,0.054314,73991,65.334,72754,2760,3.794
@@ -22,10 +22,10 @@ function selected(){return lines.filter(l=>l.startsWith($('scene').value.toLower
 function draw(){
  const rows=selected().map(l=>l.split(',')),max=+$('risk').value;
  $('limit').textContent=max.toFixed(1)+'%';
- $('note').textContent=(rows.length/3)+' sahna · Qamrov ≥ 50% va xato ≤ '+max+'% bo‘lgan sahnalar sanaladi.';
+ $('note').textContent=(rows.length/3)+' scene(s) · Pass: coverage ≥ 50% and error ≤ '+max+'%.';
  $('cards').innerHTML=['raw','histogram','local'].map((m,j)=>{
  const r=rows.filter(x=>x[1]===m),avg=k=>r.reduce((a,x)=>a+Number(x[k]),0)/r.length,c=avg(8),e=avg(11),pass=r.filter(x=>+x[8]>=50&&+x[11]<=max).length;
- return '<article><div class="row"><strong>'+['Asl tasvir','Gistogrammani moslash','Mahalliy kontrast'][j]+'</strong><small>'+['Qoida tanlovi','Muqobil usul','Neyron tarmoq tanlovi'][j]+'</small><b>'+pass+'/'+r.length+' mos</b></div><div class="grid">'+[c,e].map((v,i)=>'<div>'+['Qamrov','Xato'][i]+' '+v.toFixed(2)+'%<i style="--w:'+v*(i?10:1)+'%;--c:'+(i?'#ffb579':'#56decb')+'"></i></div>').join('')+'</div><details><summary>Piksel sonlari</summary>'+r.map(x=>x[0]+': '+x[7]+' saqlandi; '+x[9]+' tekshirildi; '+x[10]+' xato').join('<br>')+'</details></article>'
+ return '<article><div class="row"><strong>'+['Raw images','Histogram matching','Local contrast'][j]+'</strong><small>'+['Rule selection','Alternative','Learned selection'][j]+'</small><b>'+pass+'/'+r.length+' pass</b></div><div class="grid">'+[c,e].map((v,i)=>'<div>'+['Coverage','Bad-2'][i]+' '+v.toFixed(2)+'%<i style="--w:'+v*(i?10:1)+'%;--c:'+(i?'#ffb579':'#56decb')+'"></i></div>').join('')+'</div><details><summary>Pixel counts</summary>'+r.map(x=>x[0]+': '+x[7]+' retained; '+x[9]+' scored; '+x[10]+' errors').join('<br>')+'</details></article>'
  }).join('')
 }
 $('scene').onchange=$('risk').oninput=draw;$('save').onclick=()=>{let a=document.createElement('a');a.download='stereo.csv';a.href=URL.createObjectURL(new Blob([[head,...selected()].join('\n')],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};draw()
