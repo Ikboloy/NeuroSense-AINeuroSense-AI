@@ -105,7 +105,21 @@ Huber (nine scenes improved, seven tied, five worsened), but MAE rose from
 hybrid corrected 1017 failures and introduced 1405, including 1131 at initial
 error exactly two. This single-seed exploratory result did not meet both
 objectives. See \texttt{hybrid-audit.csv}.
-\sect{12 \quad Limitations and reproducibility}
+\sect{12 \quad Predicting when to apply a correction}
+We refit the hybrid CNN on Art, Books, Dolls and Laundry. On Moebius and
+Reindeer we trained a logistic gate on hidden activations, signed shift and
+absolute shift to predict whether absolute error would strictly decrease.
+The gate uses no reference disparity at inference. At a score of at least
+0.5 we accept the proposal; otherwise we retain the original estimate.
+On the reused 21 scenes, 282589 of 373677 changes reduced error (75.62\%).
+The Brier score for predicted improvement was 0.2152.
+Across 943934 labels, MAE was 0.4222 px raw, 0.3603 applying every proposal
+and 0.3481 gated; Bad-2 counts were 16382, 16716 and 16334.
+The ungated control uses the same four-scene CNN, unlike Section 11.
+Gated edge failures rose from 1312 raw to 1318. Fixed median still had
+fewer pooled failures (16199). Independent replication is needed.
+See \texttt{confidence.py} and \texttt{confidence.csv}.
+\sect{13 \quad Limitations and reproducibility}
 Three scenes cannot establish population performance. Neighboring windows overlap, and the score calibration may not transfer between cameras. The next test should hold out entire capture environments and measure region-specific failures at matched coverage. The browser demo uses a slider, not the experimental prefix rule.
 
 \href{https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/fea1005b83718de54609b5ecc2f5e40d22ad9ba0/experiments/texture-diagnostic}{Versioned code and measurements}:

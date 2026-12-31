@@ -30,10 +30,10 @@ def patches(z):
     return np.column_stack((mask*delta, mask, mask*contrast))
 
 
-def fit(huber, hybrid):
+def fit(huber, hybrid, scenes=None):
     rng = np.random.default_rng(42)
     points = []
-    for name in ("Art", "Books", "Dolls", "Laundry", "Moebius", "Reindeer"):
+    for name in scenes or ("Art", "Books", "Dolls", "Laundry", "Moebius", "Reindeer"):
         with np.load(f"train05/{name}.npz") as z:
             d, gt = z["disparity"], z["gt"]
             keep = d > 0
@@ -41,7 +41,8 @@ def fit(huber, hybrid):
             target = gt[keep]-d[keep]
             points.append(np.column_stack((patches(z)[ok], target[ok])))
     data = np.vstack(points)
-    assert len(data) == 281472
+    if scenes is None:
+        assert len(data) == 281472
     # 16 ReLU filters, then a linear 1x1 convolution. SGD with momentum.
     w = rng.normal(0, .1, (75, 16))
     v = rng.normal(0, .05, 16)
@@ -69,40 +70,41 @@ def fit(huber, hybrid):
     return w, v
 
 
-parser = argparse.ArgumentParser()
-loss = parser.add_mutually_exclusive_group()
-loss.add_argument("--hybrid", action="store_true", help="Huber plus smooth Bad-2")
-loss.add_argument("--huber", action="store_true", help="Huber delta = 0.25 px")
-parser.add_argument("--audit", action="store_true")
-args = parser.parse_args()
-w, v = fit(args.huber, args.hybrid)
-prefix = "hybrid" if args.hybrid else "huber" if args.huber else "residual"
-with open(prefix + "_weights.json", "w") as output:
-    json.dump({"filters": w.tolist(), "projection": v.tolist()}, output, allow_nan=False)
-print("scene,scored,raw,fixed5,adaptive,cnn,edge_n,edge_cnn,corrected,introduced" +
-      (",raw_exact2,introduced_at2,raw_abs_sum,cnn_abs_sum" if args.audit else ""))
-with open("adaptive2006.csv") as source:
-    for row in csv.DictReader(source):
-        name = row["scene"]
-        with np.load(f"test06/{name}.npz") as z:
-            d = z["disparity"]
-            keep = d > 0
-            shift = np.clip(np.maximum(patches(z) @ w, 0) @ v, -1, 1)
-            pred = np.clip(d[keep]+shift, 1, 72)
-            assert np.isfinite(pred).all() and len(pred) == int(row["kept"])
-            gt = z["gt"][keep]
-            raw = (gt > 0) & (np.abs(d[keep]-gt) > 2)
-            bad = (gt > 0) & (np.abs(pred-gt) > 2)
-            edge = z["edge"][keep] & (gt > 0)
-            assert (raw.sum(), edge.sum(), (gt > 0).sum()) == tuple(
-                int(row[k]) for k in ("raw", "edge_n", "scored"))
-            audit = []
-            if args.audit:
-                valid = gt > 0
-                distance = np.abs(d[keep]-gt)
-                exact = valid & (distance == 2)
-                audit = [exact.sum(), (exact & bad).sum(), distance[valid].sum(),
-                         np.abs(pred[valid]-gt[valid]).sum()]
-            print(name, row["scored"], raw.sum(), row["fixed5"], row["adaptive"],
-                  bad.sum(), edge.sum(), bad[edge].sum(), (raw & ~bad).sum(),
-                  (bad & ~raw).sum(), *audit, sep=",")
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    loss = parser.add_mutually_exclusive_group()
+    loss.add_argument("--hybrid", action="store_true", help="Huber plus smooth Bad-2")
+    loss.add_argument("--huber", action="store_true", help="Huber delta = 0.25 px")
+    parser.add_argument("--audit", action="store_true")
+    args = parser.parse_args()
+    w, v = fit(args.huber, args.hybrid)
+    prefix = "hybrid" if args.hybrid else "huber" if args.huber else "residual"
+    with open(prefix + "_weights.json", "w") as output:
+        json.dump({"filters": w.tolist(), "projection": v.tolist()}, output, allow_nan=False)
+    print("scene,scored,raw,fixed5,adaptive,cnn,edge_n,edge_cnn,corrected,introduced" +
+          (",raw_exact2,introduced_at2,raw_abs_sum,cnn_abs_sum" if args.audit else ""))
+    with open("adaptive2006.csv") as source:
+        for row in csv.DictReader(source):
+            name = row["scene"]
+            with np.load(f"test06/{name}.npz") as z:
+                d = z["disparity"]
+                keep = d > 0
+                shift = np.clip(np.maximum(patches(z) @ w, 0) @ v, -1, 1)
+                pred = np.clip(d[keep]+shift, 1, 72)
+                assert np.isfinite(pred).all() and len(pred) == int(row["kept"])
+                gt = z["gt"][keep]
+                raw = (gt > 0) & (np.abs(d[keep]-gt) > 2)
+                bad = (gt > 0) & (np.abs(pred-gt) > 2)
+                edge = z["edge"][keep] & (gt > 0)
+                assert (raw.sum(), edge.sum(), (gt > 0).sum()) == tuple(
+                    int(row[k]) for k in ("raw", "edge_n", "scored"))
+                audit = []
+                if args.audit:
+                    valid = gt > 0
+                    distance = np.abs(d[keep]-gt)
+                    exact = valid & (distance == 2)
+                    audit = [exact.sum(), (exact & bad).sum(), distance[valid].sum(),
+                             np.abs(pred[valid]-gt[valid]).sum()]
+                print(name, row["scored"], raw.sum(), row["fixed5"], row["adaptive"],
+                      bad.sum(), edge.sum(), bad[edge].sum(), (raw & ~bad).sum(),
+                      (bad & ~raw).sum(), *audit, sep=",")
