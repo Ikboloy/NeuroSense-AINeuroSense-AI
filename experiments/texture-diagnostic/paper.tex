@@ -66,7 +66,20 @@ tied seven and worsened three. On 4227 depth-edge pixels the counts were
 establish better boundary preservation. Fixed filtering had fewer pooled
 errors despite losing to adaptive on ten scenes and winning on six.
 Repeated scene families limit independence. See \texttt{adaptive2006.csv}.
-\sect{9 \quad Limitations and reproducibility}
+\sect{9 \quad Residual CNN: negative result}
+We trained 16 shared $5\times5$ ReLU filters and a linear pointwise projection on
+281472 labeled retained pixels from six 2005 scenes. Inputs were centered disparity
+differences, validity and grayscale contrast. We minimized squared error on residuals
+clipped to one pixel (12 epochs, seed 42), retaining the original mask.
+On the same 21 previously examined 2006 pairs (excluded from fitting), continuous
+corrections fixed 938 Bad-2 errors but introduced 1359, yielding 16803 errors in
+943934 estimates versus 16382 raw, 16199 fixed and 16259 adaptive.
+Edge errors rose from 1312 to 1320. Five scenes improved versus raw, three tied
+and thirteen worsened. A second training run reproduced the counts.
+The loss does not directly optimize Bad-2; this experiment does not isolate the
+cause of the regression. We retain the CNN as an experimental baseline only.
+See \texttt{residual.py} and \texttt{residual.csv}.
+\sect{10 \quad Limitations and reproducibility}
 Three scenes cannot establish population performance. Neighboring windows overlap, and the score calibration may not transfer between cameras. The next test should hold out entire capture environments and measure region-specific failures at matched coverage. The browser demo uses a slider, not the experimental prefix rule.
 
 \href{https://github.com/Ikboloy/NeuroSense-AINeuroSense-AI/tree/fea1005b83718de54609b5ecc2f5e40d22ad9ba0/experiments/texture-diagnostic}{Versioned code and measurements}:

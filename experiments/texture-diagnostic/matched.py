@@ -95,6 +95,11 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         out = subprocess.check_output(["node", "-e", js, str(w), str(h)],
                                       input=a.tobytes()+b.tobytes())
         d = np.frombuffer(out, dtype=np.uint8).reshape(h, w)
+        if "--cache" in sys.argv:
+            folder = Path(sys.argv[sys.argv.index("--cache")+1])
+            folder.mkdir(parents=True, exist_ok=True)
+            np.savez(folder / (scene+".npz"), gray=a, disparity=d, gt=gt, edge=boundary(gt))
+            continue
         m = refine(d)
         assert np.array_equal(d > 0, m > 0)
         roi = h*(w-148)
